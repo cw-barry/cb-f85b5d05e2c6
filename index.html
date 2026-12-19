@@ -10,88 +10,170 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root {
-  --bg: var(--tg-theme-bg-color, #ffffff);
-  --fg: var(--tg-theme-text-color, #1b1f24);
+  --bg: var(--tg-theme-bg-color, #f4f6fb);
+  --surface: var(--tg-theme-section-bg-color, #ffffff);
+  --fg: var(--tg-theme-text-color, #111827);
   --muted: var(--tg-theme-hint-color, #6b7280);
-  --card: var(--tg-theme-secondary-bg-color, #f3f4f6);
-  --accent: var(--tg-theme-button-color, #2563eb);
+  --line: rgba(127, 127, 140, .18);
+  --accent: var(--tg-theme-button-color, #4f46e5);
   --accent-fg: var(--tg-theme-button-text-color, #ffffff);
-  --warn: #b45309; --bad: #b91c1c; --ok: #047857;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ok: #059669; --ok-soft: rgba(5, 150, 105, .12);
+  --warn: #d97706; --warn-soft: rgba(217, 119, 6, .13);
+  --bad: #dc2626; --bad-soft: rgba(220, 38, 38, .12);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 14px rgba(16, 24, 40, .06);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not(.tg) { --bg: #111418; --fg: #e5e7eb; --muted: #9ca3af; --card: #1f242b; }
+  :root:not(.tg) { --bg: #0d1117; --surface: #161b22; --fg: #e6edf3; --muted: #8b949e; --line: rgba(240,246,252,.1);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35); --accent: #818cf8; --accent-fg: #0d1117; }
 }
-* { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
-header { padding: 12px 16px 4px; }
-h1 { font-size: 18px; margin: 0; }
-.sub { color: var(--muted); font-size: 13px; }
-main { padding: 8px 12px 230px; max-width: 720px; margin: 0 auto; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--bg); }
+body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); }
+button { font: inherit; color: inherit; }
+
+/* header + search */
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 10px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 19px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22d3ee)); color: #fff; box-shadow: var(--shadow); }
+h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 12.5px; }
+.search { position: relative; margin-top: 12px; }
+.search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+main { padding: 0 14px 250px; max-width: 720px; margin: 0 auto; }
+
+/* inputs */
 input[type=search], input[type=text], input[type=number], input[type=date], select, textarea {
-  width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid #c7ccd3; border-radius: 10px; padding: 10px 12px; min-height: 44px;
+  width: 100%; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 11px 13px; min-height: 46px; outline: none; transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none; appearance: none;
 }
-h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.tile { text-align: left; background: var(--card); color: var(--fg); border: 0; border-radius: 12px; padding: 12px; font: inherit; min-height: 64px; cursor: pointer; }
-.tile b { display: block; font-size: 15px; }
-.tile span { color: var(--muted); font-size: 12px; }
-.list button { display: flex; width: 100%; justify-content: space-between; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--card); padding: 12px 4px; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
-.list code { color: var(--accent); }
-.list small { color: var(--muted); }
-.form { background: var(--card); border-radius: 14px; padding: 14px; margin-top: 8px; }
-.form h3 { margin: 0 0 2px; font-size: 17px; }
-.field { margin: 14px 0; }
-.field label.name { display: block; font-weight: 600; margin-bottom: 6px; }
-.help { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.switch input { width: 52px; height: 30px; accent-color: var(--accent); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid #c7ccd3; background: var(--bg); color: var(--fg); border-radius: 999px; padding: 8px 14px; font: inherit; min-height: 40px; cursor: pointer; }
+select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+.search input[type=search] { padding-left: 42px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+h2 { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); margin: 22px 4px 10px; }
+
+/* preset tiles */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 8px; text-align: left; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 14px; min-height: 96px; cursor: pointer; box-shadow: var(--shadow);
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s; }
+.tile:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.tile:active { transform: scale(.97); }
+.tile .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--accent-soft); }
+.tile b { font-size: 14.5px; line-height: 1.25; }
+.tile span { color: var(--muted); font-size: 12px; line-height: 1.3; }
+
+/* command lists */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.list button { display: flex; align-items: center; width: 100%; gap: 12px; background: none; border: 0; border-top: 1px solid var(--line);
+  padding: 13px 14px; text-align: left; cursor: pointer; min-height: 56px; }
+.list button:first-child { border-top: 0; }
+.list button:active { background: var(--accent-soft); }
+.list .cmd { font: 600 13px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--accent); background: var(--accent-soft);
+  padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+.list .txt { flex: 1; color: var(--fg); font-size: 14px; }
+.list .chev { color: var(--muted); }
+.recent .txt { font: 13px ui-monospace, Consolas, monospace; word-break: break-all; }
+
+/* form */
+.back { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--accent); padding: 12px 2px; cursor: pointer; font-weight: 600; }
+.form { padding: 18px 16px 8px; }
+.form-head { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+.form-head .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--accent-soft); flex: none; }
+.form h3 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.form .cmdname { font: 12.5px ui-monospace, Consolas, monospace; color: var(--muted); }
+.help { color: var(--muted); font-size: 13px; margin-top: 5px; }
+.field { padding: 14px 0; border-top: 1px solid var(--line); }
+.form-head + .field, .form-head + .help + .field { border-top: 0; }
+.field label.name { display: block; font-weight: 600; font-size: 14.5px; margin-bottom: 8px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.toggle { position: relative; width: 50px; height: 30px; flex: none; }
+.toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.toggle i { position: absolute; inset: 0; border-radius: 999px; background: color-mix(in srgb, var(--muted) 35%, transparent); transition: background .18s; pointer-events: none; }
+.toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
+.toggle input:checked + i { background: var(--accent); }
+.toggle input:checked + i::after { transform: translateX(20px); }
+.toggle input:focus-visible + i { box-shadow: 0 0 0 3px var(--accent-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 14px; min-height: 38px; cursor: pointer;
+  font-size: 14px; transition: background .12s, color .12s, border-color .12s; }
 .chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.chip.ghost { color: var(--accent); border-style: dashed; }
 .row { display: flex; gap: 8px; }
-details summary { cursor: pointer; color: var(--accent); padding: 8px 0; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--card); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+details { border-top: 1px solid var(--line); }
+details summary { cursor: pointer; color: var(--accent); padding: 14px 0; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 6px; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: "▸"; transition: transform .15s; }
+details[open] summary::before { transform: rotate(90deg); }
+
+/* bottom bar */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(16, 24, 40, .08); }
 .bar .inner { max-width: 720px; margin: 0 auto; }
-#preview { display: block; font: 15px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--card); border-radius: 10px; padding: 10px 12px; word-break: break-all; min-height: 44px; }
-#level { font-size: 13px; font-weight: 600; margin: 6px 2px; }
-.read { color: var(--ok); } .writes { color: var(--warn); } .force { color: var(--bad); }
-#msgs { font-size: 13px; margin: 2px; }
-#msgs .e { color: var(--bad); } #msgs .w { color: var(--warn); }
-.actions { display: flex; gap: 8px; margin-top: 8px; }
-.actions button { flex: 1; min-height: 48px; border-radius: 12px; border: 0; font: 600 16px system-ui, sans-serif; cursor: pointer; }
-#send { background: var(--accent); color: var(--accent-fg); }
-#copy { background: var(--card); color: var(--fg); }
-button:disabled { opacity: .45; cursor: not-allowed; }
+.bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; min-height: 24px; }
+.bar-top .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+#preview { display: block; font: 14.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 11px 13px; word-break: break-all; min-height: 46px; }
+#preview.empty { color: var(--muted); font-family: inherit; }
+.pill { display: none; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.read { display: inline-flex; color: var(--ok); background: var(--ok-soft); }
+.pill.writes { display: inline-flex; color: var(--warn); background: var(--warn-soft); }
+.pill.force { display: inline-flex; color: var(--bad); background: var(--bad-soft); }
+#msgs { font-size: 13px; margin: 6px 2px 0; display: grid; gap: 4px; }
+#msgs div { padding: 7px 10px; border-radius: 10px; }
+#msgs .e { color: var(--bad); background: var(--bad-soft); }
+#msgs .w { color: var(--warn); background: var(--warn-soft); }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+.actions button { flex: 1; min-height: 50px; border-radius: 14px; border: 0; font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .1s, opacity .15s; }
+.actions button:active { transform: scale(.98); }
+#send { flex: 1.6; background: var(--accent); color: var(--accent-fg); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+#copy { background: var(--accent-soft); color: var(--accent); }
+button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none !important; }
 .hidden { display: none !important; }
-.back { background: none; border: 0; color: var(--accent); font: inherit; padding: 8px 0; cursor: pointer; }
-.recent button { font: 14px ui-monospace, Consolas, monospace; }
+.empty-note { text-align: center; color: var(--muted); padding: 24px 8px; }
+@media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Command builder</h1>
-  <div class="sub">Pick a job, fill the fields, send. <span id="ver"></span></div>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">⚡</div>
+    <div><h1>Command builder</h1><div class="sub" id="ver"></div></div>
+  </div>
+  <div class="search" id="searchWrap">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Search commands" autocomplete="off" aria-label="Search commands">
+  </div>
 </header>
 <main>
   <section id="home">
-    <input id="search" type="search" placeholder="Search commands" autocomplete="off" aria-label="Search commands">
-    <div id="recentWrap" class="hidden"><h2>Recent</h2><div id="recent" class="list recent"></div></div>
-    <h2>Common jobs</h2>
+    <div id="recentWrap" class="hidden"><h2>🕑 Recent</h2><div id="recent" class="card list recent"></div></div>
+    <h2>⭐ Common jobs</h2>
     <div id="presets" class="grid"></div>
     <div id="groups"></div>
   </section>
   <section id="formWrap" class="hidden">
-    <button class="back" id="back" type="button">&larr; All commands</button>
-    <div class="form" id="form"></div>
+    <button class="back" id="back" type="button">&#8249; All commands</button>
+    <div class="card form" id="form"></div>
   </section>
 </main>
 <div class="bar"><div class="inner">
-  <code id="preview">Pick a command</code>
-  <div id="level"></div>
+  <div class="bar-top"><span class="lbl">Command</span><span id="level" class="pill"></span></div>
+  <code id="preview" class="empty">Pick a job or a command</code>
   <div id="msgs"></div>
   <div class="actions">
     <button id="copy" type="button" disabled>Copy</button>
-    <button id="send" type="button" disabled>Send</button>
+    <button id="send" type="button" disabled>Send to bot</button>
   </div>
 </div></div>
 <script>
@@ -355,7 +437,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 </script>
 <script>
-var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Monthly","Sheets","Jobs","System"],"sources":{"projects":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"markets":["br","mx","eu"],"projectsMarkets":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar","br","mx","eu"],"appealSync":["kst-ar","kst-es"],"qaQueues":["live","ai","all"],"appealTabs":["pending","appealed","not-appealed","expired"]},"presets":[{"label":"Workhour to trackers","command":"1","fields":["-Date","-Projects","-Capture"]},{"label":"DP3 to trackers","command":"2","fields":["-Date","-Projects","-Print"]},{"label":"Confirm a DP3 day","command":"collect","values":{"-All":false,"-UpdateTracker":false,"-Capture":true,"-Confirm":"@yesterday"},"fields":["-Confirm","-Projects","-Print"]},{"label":"TCS daily","command":"tcs","fields":["--date","--project","--skip-ai"]},{"label":"TCS AI later","command":"tcsai","fields":[]},{"label":"Appeal counts","command":"appeals","fields":["--days","--month"]},{"label":"Appeal results","command":"appeals","values":{"--status":true},"fields":["--since"]},{"label":"KST appeal tabs","command":"appealsync","fields":["--project","--dry-run","--limit"]},{"label":"Vendor paste","command":"vendor","fields":["--project","--dry-run"]},{"label":"Yesterday's hours","command":"hours","fields":["--profile","--project","--shift-date"]},{"label":"Monthly settlement","command":"settlement","fields":["--month","--project"]},{"label":"What is running","command":"status","fields":[]}],"commands":[{"name":"tcs","group":"TCS and appeals","menu":"daily TCS collect","script":"tcs/collect_tcs.py","defaults":[],"args":"replace","params":[{"flag":"--date","type":"date","label":"Day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--skip-project","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"--ai","type":"flag","label":"AI dashboards only","default":false},{"flag":"--skip-ai","type":"flag","label":"Live queues only","default":false},{"flag":"--exports","type":"choice","label":"Exports","choices":["both","moderated","round","none"],"default":"both"},{"flag":"--skip-board","type":"flag","label":"Skip board","default":false},{"flag":"--skip-download","type":"flag","label":"Skip My Export download","default":false},{"flag":"--skip-tracker","type":"flag","label":"No tracker paste","default":false},{"flag":"--force-tracker","type":"flag","label":"Force tracker paste","default":false,"force":true},{"flag":"--finish","type":"flag","label":"Finish","default":false}],"cliOnly":["--skip-exports","--list","--later","-p","-x"],"rules":[{"when":["--ai"],"forbid":["--skip-ai"],"msg":"Use --ai or --skip-ai, not both.","level":"error"},{"when":["--finish"],"forbid":["--skip-download"],"msg":"Use --finish or --skip-download, not both.","level":"error"},{"when":["--finish"],"forbid":["--exports"],"msg":"--finish cannot trigger exports.","level":"error"}],"writes":true,"readOnlyIf":["--skip-tracker"],"pinned":[],"web":true},{"name":"tcsai","group":"TCS and appeals","menu":"KST AI exports, ~30 min after /tcs","script":"tcs/collect_tcs.py","defaults":["--later"],"args":"replace","pinned":["--later"],"params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--date","type":"date","label":"Day","default":""}],"cliOnly":["--ai","--exports","--finish","--force-tracker","--list","--skip-ai","--skip-board","--skip-download","--skip-exports","--skip-project","--skip-tracker","-p","-x"],"writes":true,"rules":[],"web":true},{"name":"qa","group":"TCS and appeals","menu":"QA process, AI queue","script":"tcs/qaProcess.py","defaults":["-q","ai"],"args":"replace","params":[{"flag":"-q","type":"multi","label":"Queues","source":"qaQueues","default":["ai"]},{"flag":"--skip","type":"multi","label":"Skip queues","source":"qaQueues","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--skip-export","type":"flag","label":"Skip export","default":false}],"cliOnly":["--queue"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appeal","group":"TCS and appeals","menu":"appeal tracker, add pending","script":"tcs/appeal_track.py","defaults":["--add-pending"],"args":"replace","params":[{"flag":"--add-pending","type":"flag","label":"Add new pending tasks","default":true},{"flag":"--pending","type":"flag","label":"Re-check pending rows","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false},{"flag":"--queue","type":"text","label":"Queue","default":""}],"cliOnly":["--from","--capture","--task","--probe"],"rules":[{"when":["--write-only"],"forbid":["--dry-run"],"msg":"--write-only writes; drop --dry-run.","level":"error"},{"when":["--pending"],"forbid":["--add-pending"],"msg":"Pick one: re-check pending rows or add new ones.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"appeals","group":"TCS and appeals","menu":"appeal counts, soonest pending (read only)","script":"tcs/appeal_counts.py","defaults":[],"args":"replace","params":[{"flag":"--status","type":"flag","label":"Appeal results","default":false},{"flag":"--since","type":"date","label":"Since","default":""},{"flag":"--days","type":"int","label":"Working days","default":null,"min":0},{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--from","type":"date","label":"From","default":""},{"flag":"--to","type":"date","label":"To","default":""},{"flag":"--by","type":"choice","label":"Date by","choices":["moderation","qa","created"],"default":"moderation"},{"flag":"--tab","type":"multi","label":"Tabs","source":"appealTabs","default":[]},{"flag":"--project","type":"text","label":"Project title contains","default":""},{"flag":"--soonest","type":"int","label":"Soonest pending shown","default":null,"min":0},{"flag":"--table","type":"flag","label":"Wide table","default":false},{"flag":"--csv","type":"flag","label":"Also write a CSV","default":false}],"cliOnly":[],"rules":[{"when":["--since"],"require":["--status"],"msg":"--since works with --status.","level":"error"},{"when":["--month"],"forbid":["--from","--to"],"msg":"Use --month or --from / --to, not both.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"appealprocess","group":"TCS and appeals","menu":"KST AR Appeal Process, H I J","script":"routine/appeal_process.py","defaults":[],"args":"replace","params":[{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false}],"cliOnly":["--profile","--skip-copy"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appealongoing","group":"TCS and appeals","menu":"Appeals Ongoing, H I J","script":"routine/appeal_process.py","defaults":["--profile","ongoing"],"args":"replace","pinned":["--profile","ongoing"],"params":[{"flag":"--skip-copy","type":"flag","label":"Skip the copy","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false}],"cliOnly":["--write-only"],"writes":true,"readOnlyIf":["--dry-run"],"rules":[],"web":true},{"name":"appealsync","group":"TCS and appeals","menu":"KST AIA appeal tabs from TCS","script":"routine/appeal_sync.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"appealSync","default":[]},{"flag":"--dry-run","type":"flag","label":"Plan only","default":false},{"flag":"--limit","type":"int","label":"Limit","default":null,"min":0},{"flag":"--task","type":"ids","label":"Task ids","default":[]}],"cliOnly":[],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"1","group":"Workhour and DP3","menu":"workhour to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Workhour","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-FillEnv"],"rules":[{"when":["-NoDownload"],"forbid":[],"msg":"-NoDownload with /1 would paste older CSVs.","level":"error"}],"writes":true,"pinned":[],"web":true},{"name":"2","group":"Workhour and DP3","menu":"DP3 capture to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Capture","-Team","-Moderators","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false}],"cliOnly":["-FillEnv"],"rules":[],"writes":true,"readOnlyIf":["-Print"],"pinned":[],"web":true},{"name":"collect","group":"Workhour and DP3","menu":"full collect","script":"collect.ps1","defaults":["-All","-UpdateTracker"],"args":"replace","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Start","type":"date","label":"First day","default":""},{"flag":"-End","type":"date","label":"Last day","default":""},{"flag":"-Confirm","type":"date","label":"Confirm day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-Workhour","type":"flag","label":"Workhour","default":false},{"flag":"-Team","type":"flag","label":"DP3 team","default":false},{"flag":"-Moderators","type":"flag","label":"DP3 moderators","default":false},{"flag":"-All","type":"flag","label":"All","default":true},{"flag":"-Days","type":"flag","label":"One fetch per day","default":false},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-UpdateTracker","type":"flag","label":"Paste to trackers","default":true},{"flag":"-UpdateByteRaw","type":"flag","label":"Byte raw paste","default":false},{"flag":"-UpdateDp","type":"flag","label":"DP3 paste","default":false},{"flag":"-UpdateDaily","type":"flag","label":"DP3T paste","default":false},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false},{"flag":"-OneFile","type":"flag","label":"One CSV for the range","default":false}],"cliOnly":["-FillEnv","-Profiles"],"rules":[{"when":["-Confirm"],"forbid":["-Workhour","-All","-Start","-End","-Grain","-OneFile"],"msg":"-Confirm checks one day of DP3 / DP3T only.","level":"error"},{"when":["-OneFile"],"require":["-Workhour"],"msg":"-OneFile applies to the workhour export.","level":"error"},{"when":["-OneFile"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-OneFile makes one CSV for the range; the Byte raw paste needs one per day.","level":"error"},{"when":["-NoDownload","-UpdateTracker"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-NoDownload","-UpdateByteRaw"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-Date"],"forbid":["-Start","-End"],"msg":"Give one day or a range, not both.","level":"error"},{"when":["-End"],"require":["-Start"],"msg":"-End needs -Start.","level":"error"},{"when":["-Days"],"require":["-Start"],"msg":"-Days works with a -Start / -End range.","level":"error"},{"when":["-QaAlt"],"require":["-Team","-All","-Confirm"],"msg":"-QaAlt applies to the team / QA fetch.","level":"error"},{"when":["-Print","-Workhour"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-Print does not stop the Byte raw paste of -Workhour.","level":"warn"}],"writes":false,"writesIf":["-UpdateTracker","-UpdateByteRaw","-UpdateDp","-UpdateDaily","-Confirm"],"readOnlyIf":["-Print"],"stillWritesIf":[["-Workhour","-UpdateTracker"],["-Workhour","-UpdateByteRaw"],["-All","-UpdateTracker"]],"pinned":[],"web":true},{"name":"hours","group":"Workhour and DP3","menu":"yesterday's hours (read only)","script":"workhour/read_calibration.py","defaults":["--profile","eu","--brief"],"args":"replace","params":[{"flag":"--profile","type":"choice","label":"Market","choices":["","eu","br","mx"],"default":"eu"},{"flag":"--project","type":"choice","label":"Project","choices":["","sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"default":""},{"flag":"--employee","type":"text","label":"Employee email","default":""},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--weekdays","type":"flag","label":"Weekdays only","default":false},{"flag":"--brief","type":"flag","label":"Brief","default":true},{"flag":"--check","type":"flag","label":"Status check only","default":false}],"cliOnly":["--json","--timeout","-P","-e"],"rules":[{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"},{"when":["--shift-date"],"forbid":["--start","--end"],"msg":"Give one day or a range.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"export","group":"Workhour and DP3","menu":"/1 step: export","script":"workhour/export_workhour.py","defaults":["--profile","br","mx","eu"],"args":"replace","params":[{"flag":"--profile","type":"multi","label":"Markets","source":"markets","default":["br","mx","eu"]},{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--one-file","type":"flag","label":"One file for the range","default":false}],"cliOnly":["--list-profiles","--list-projects","--save-raw","--timeout","--poll-timeout","--poll-every","--list-only","-P"],"rules":[{"when":["--one-file"],"require":["--start"],"msg":"--one-file needs --start / --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"download","group":"Workhour and DP3","menu":"/1 step: download","script":"workhour/download_workhour.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Files","default":3,"min":1},{"flag":"--wait","type":"int","label":"Wait seconds","default":null,"min":0}],"cliOnly":["--uri","--latest","--out-dir","--headless","--timezone"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"byte","group":"Workhour and DP3","menu":"/1 step: Byte raw paste","script":"workhour/paste_byte.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--count","type":"int","label":"Newest CSVs","default":null,"min":1},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"check","group":"Workhour and DP3","menu":"/1 step: status check","script":"workhour/check_export.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Newest CSVs","default":3,"min":1}],"cliOnly":["-n","files"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"dp3paste","group":"Workhour and DP3","menu":"/2 step: DP3 paste","script":"dp3/paste_dp3.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--metric","type":"choice","label":"Metric","choices":["","moderators","team","qa"],"default":""},{"flag":"--grain","type":"choice","label":"Grain","choices":["","day","week","month","quarter"],"default":""},{"flag":"--date","type":"date","label":"Fetch day","default":""},{"flag":"--confirm","type":"flag","label":"Confirm rows of --date","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-P","-m"],"rules":[{"when":["--confirm"],"require":["--date"],"msg":"--confirm needs --date.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"dp3capture","group":"Workhour and DP3","menu":"save a DP3 query template","script":"dp3/capture_visit.py","defaults":["--sheets","qa","--wait","120","--until-captured"],"args":"replace","params":[{"flag":"--sheets","type":"choice","label":"Sheet","choices":["qa","qa_alt","team","moderators","team,moderators"],"default":"qa"},{"flag":"--wait","type":"int","label":"Wait seconds","default":120,"min":10},{"flag":"--until-captured","type":"flag","label":"Stop when captured","default":true},{"flag":"--until-both","type":"flag","label":"Stop when team and moderators are captured","default":false}],"cliOnly":[],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"settlement","group":"Monthly","menu":"settlement CSV, last month","script":"dp/settlement.py","defaults":[],"args":"replace","params":[{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--print","type":"flag","label":"Rows only","default":false},{"flag":"--no-refresh","type":"flag","label":"Do not refresh the token","default":false}],"cliOnly":["--out","--projects"],"rules":[{"when":["--month"],"forbid":["--start","--end"],"msg":"Use --month or --start / --end.","level":"error"},{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"settlementss","group":"Monthly","menu":"FTE 2.0 screenshots","script":"dp/settlement_ss.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]}],"cliOnly":["--cdp","--out","--projects"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"vendor","group":"Sheets","menu":"vendor paste","script":"routine/paste_vendor.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["--url","-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"calibration","group":"Sheets","menu":"pending calibration rows","script":"routine/calibration.py","defaults":[],"args":"replace","params":[],"positional":true,"cliOnly":["approve","reject"],"writes":false,"web":"list","pinned":[],"rules":[]},{"name":"status","group":"Jobs","menu":"what is running and queued","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"log","group":"Jobs","menu":"last lines of the job","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"logfile","group":"Jobs","menu":"full log as a file","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"list","group":"Jobs","menu":"last 5 commands to copy","builtin":true,"params":[{"flag":"","type":"text","label":"How many","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"retry","group":"Jobs","menu":"rerun the failed steps","builtin":true,"params":[{"flag":"dry","type":"flag","label":"Show only","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"stop","group":"Jobs","menu":"kill the running job","builtin":true,"params":[{"flag":"all","type":"flag","label":"Also drop the queue","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"queue","group":"Jobs","menu":"jobs waiting to run","builtin":true,"params":[{"flag":"","type":"choice","label":"Action","choices":["","clear"],"default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"clip","group":"System","menu":"who holds the clipboard","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"exit","group":"System","menu":"stop the bot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"reboot","group":"System","menu":"restart the laptop in 10 s","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"cancelreboot","group":"System","menu":"abort a reboot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"builder","group":"System","menu":"command builder page","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":false},{"name":"help","group":"System","menu":"this list","builtin":true,"params":[{"flag":"","type":"text","label":"Command","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true}]};
+var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Monthly","Sheets","Jobs","System"],"sources":{"projects":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"markets":["br","mx","eu"],"projectsMarkets":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar","br","mx","eu"],"appealSync":["kst-ar","kst-es"],"qaQueues":["live","ai","all"],"appealTabs":["pending","appealed","not-appealed","expired"]},"presets":[{"label":"Workhour to trackers","command":"1","fields":["-Date","-Projects","-Capture"],"icon":"⏱️"},{"label":"DP3 to trackers","command":"2","fields":["-Date","-Projects","-Print"],"icon":"📊"},{"label":"Confirm a DP3 day","command":"collect","values":{"-All":false,"-UpdateTracker":false,"-Capture":true,"-Confirm":"@yesterday"},"fields":["-Confirm","-Projects","-Print"],"icon":"✅"},{"label":"TCS daily","command":"tcs","fields":["--date","--project","--skip-ai"],"icon":"🗂️"},{"label":"TCS AI later","command":"tcsai","fields":[],"icon":"🤖"},{"label":"Appeal counts","command":"appeals","fields":["--days","--month"],"icon":"📮"},{"label":"Appeal results","command":"appeals","values":{"--status":true},"fields":["--since"],"icon":"🏁"},{"label":"KST appeal tabs","command":"appealsync","fields":["--project","--dry-run","--limit"],"icon":"🔁"},{"label":"Vendor paste","command":"vendor","fields":["--project","--dry-run"],"icon":"📋"},{"label":"Yesterday's hours","command":"hours","fields":["--profile","--project","--shift-date"],"icon":"🕘"},{"label":"Monthly settlement","command":"settlement","fields":["--month","--project"],"icon":"🧾"},{"label":"What is running","command":"status","fields":[],"icon":"👀"}],"commands":[{"name":"tcs","group":"TCS and appeals","menu":"daily TCS collect","script":"tcs/collect_tcs.py","defaults":[],"args":"replace","params":[{"flag":"--date","type":"date","label":"Day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--skip-project","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"--ai","type":"flag","label":"AI dashboards only","default":false},{"flag":"--skip-ai","type":"flag","label":"Live queues only","default":false},{"flag":"--exports","type":"choice","label":"Exports","choices":["both","moderated","round","none"],"default":"both"},{"flag":"--skip-board","type":"flag","label":"Skip board","default":false},{"flag":"--skip-download","type":"flag","label":"Skip My Export download","default":false},{"flag":"--skip-tracker","type":"flag","label":"No tracker paste","default":false},{"flag":"--force-tracker","type":"flag","label":"Force tracker paste","default":false,"force":true},{"flag":"--finish","type":"flag","label":"Finish","default":false}],"cliOnly":["--skip-exports","--list","--later","-p","-x"],"rules":[{"when":["--ai"],"forbid":["--skip-ai"],"msg":"Use --ai or --skip-ai, not both.","level":"error"},{"when":["--finish"],"forbid":["--skip-download"],"msg":"Use --finish or --skip-download, not both.","level":"error"},{"when":["--finish"],"forbid":["--exports"],"msg":"--finish cannot trigger exports.","level":"error"}],"writes":true,"readOnlyIf":["--skip-tracker"],"pinned":[],"web":true},{"name":"tcsai","group":"TCS and appeals","menu":"KST AI exports, ~30 min after /tcs","script":"tcs/collect_tcs.py","defaults":["--later"],"args":"replace","pinned":["--later"],"params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--date","type":"date","label":"Day","default":""}],"cliOnly":["--ai","--exports","--finish","--force-tracker","--list","--skip-ai","--skip-board","--skip-download","--skip-exports","--skip-project","--skip-tracker","-p","-x"],"writes":true,"rules":[],"web":true},{"name":"qa","group":"TCS and appeals","menu":"QA process, AI queue","script":"tcs/qaProcess.py","defaults":["-q","ai"],"args":"replace","params":[{"flag":"-q","type":"multi","label":"Queues","source":"qaQueues","default":["ai"]},{"flag":"--skip","type":"multi","label":"Skip queues","source":"qaQueues","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--skip-export","type":"flag","label":"Skip export","default":false}],"cliOnly":["--queue"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appeal","group":"TCS and appeals","menu":"appeal tracker, add pending","script":"tcs/appeal_track.py","defaults":["--add-pending"],"args":"replace","params":[{"flag":"--add-pending","type":"flag","label":"Add new pending tasks","default":true},{"flag":"--pending","type":"flag","label":"Re-check pending rows","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false},{"flag":"--queue","type":"text","label":"Queue","default":""}],"cliOnly":["--from","--capture","--task","--probe"],"rules":[{"when":["--write-only"],"forbid":["--dry-run"],"msg":"--write-only writes; drop --dry-run.","level":"error"},{"when":["--pending"],"forbid":["--add-pending"],"msg":"Pick one: re-check pending rows or add new ones.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"appeals","group":"TCS and appeals","menu":"appeal counts, soonest pending (read only)","script":"tcs/appeal_counts.py","defaults":[],"args":"replace","params":[{"flag":"--status","type":"flag","label":"Appeal results","default":false},{"flag":"--since","type":"date","label":"Since","default":""},{"flag":"--days","type":"int","label":"Working days","default":null,"min":0},{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--from","type":"date","label":"From","default":""},{"flag":"--to","type":"date","label":"To","default":""},{"flag":"--by","type":"choice","label":"Date by","choices":["moderation","qa","created"],"default":"moderation"},{"flag":"--tab","type":"multi","label":"Tabs","source":"appealTabs","default":[]},{"flag":"--project","type":"text","label":"Project title contains","default":""},{"flag":"--soonest","type":"int","label":"Soonest pending shown","default":null,"min":0},{"flag":"--table","type":"flag","label":"Wide table","default":false},{"flag":"--csv","type":"flag","label":"Also write a CSV","default":false}],"cliOnly":[],"rules":[{"when":["--since"],"require":["--status"],"msg":"--since works with --status.","level":"error"},{"when":["--month"],"forbid":["--from","--to"],"msg":"Use --month or --from / --to, not both.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"appealprocess","group":"TCS and appeals","menu":"KST AR Appeal Process, H I J","script":"routine/appeal_process.py","defaults":[],"args":"replace","params":[{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false}],"cliOnly":["--profile","--skip-copy"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appealongoing","group":"TCS and appeals","menu":"Appeals Ongoing, H I J","script":"routine/appeal_process.py","defaults":["--profile","ongoing"],"args":"replace","pinned":["--profile","ongoing"],"params":[{"flag":"--skip-copy","type":"flag","label":"Skip the copy","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false}],"cliOnly":["--write-only"],"writes":true,"readOnlyIf":["--dry-run"],"rules":[],"web":true},{"name":"appealsync","group":"TCS and appeals","menu":"KST AIA appeal tabs from TCS","script":"routine/appeal_sync.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"appealSync","default":[]},{"flag":"--dry-run","type":"flag","label":"Plan only","default":false},{"flag":"--limit","type":"int","label":"Limit","default":null,"min":0},{"flag":"--task","type":"ids","label":"Task ids","default":[]}],"cliOnly":[],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"1","group":"Workhour and DP3","menu":"workhour to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Workhour","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-FillEnv"],"rules":[{"when":["-NoDownload"],"forbid":[],"msg":"-NoDownload with /1 would paste older CSVs.","level":"error"}],"writes":true,"pinned":[],"web":true},{"name":"2","group":"Workhour and DP3","menu":"DP3 capture to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Capture","-Team","-Moderators","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false}],"cliOnly":["-FillEnv"],"rules":[],"writes":true,"readOnlyIf":["-Print"],"pinned":[],"web":true},{"name":"collect","group":"Workhour and DP3","menu":"full collect","script":"collect.ps1","defaults":["-All","-UpdateTracker"],"args":"replace","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Start","type":"date","label":"First day","default":""},{"flag":"-End","type":"date","label":"Last day","default":""},{"flag":"-Confirm","type":"date","label":"Confirm day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-Workhour","type":"flag","label":"Workhour","default":false},{"flag":"-Team","type":"flag","label":"DP3 team","default":false},{"flag":"-Moderators","type":"flag","label":"DP3 moderators","default":false},{"flag":"-All","type":"flag","label":"All","default":true},{"flag":"-Days","type":"flag","label":"One fetch per day","default":false},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-UpdateTracker","type":"flag","label":"Paste to trackers","default":true},{"flag":"-UpdateByteRaw","type":"flag","label":"Byte raw paste","default":false},{"flag":"-UpdateDp","type":"flag","label":"DP3 paste","default":false},{"flag":"-UpdateDaily","type":"flag","label":"DP3T paste","default":false},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false},{"flag":"-OneFile","type":"flag","label":"One CSV for the range","default":false}],"cliOnly":["-FillEnv","-Profiles"],"rules":[{"when":["-Confirm"],"forbid":["-Workhour","-All","-Start","-End","-Grain","-OneFile"],"msg":"-Confirm checks one day of DP3 / DP3T only.","level":"error"},{"when":["-OneFile"],"require":["-Workhour"],"msg":"-OneFile applies to the workhour export.","level":"error"},{"when":["-OneFile"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-OneFile makes one CSV for the range; the Byte raw paste needs one per day.","level":"error"},{"when":["-NoDownload","-UpdateTracker"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-NoDownload","-UpdateByteRaw"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-Date"],"forbid":["-Start","-End"],"msg":"Give one day or a range, not both.","level":"error"},{"when":["-End"],"require":["-Start"],"msg":"-End needs -Start.","level":"error"},{"when":["-Days"],"require":["-Start"],"msg":"-Days works with a -Start / -End range.","level":"error"},{"when":["-QaAlt"],"require":["-Team","-All","-Confirm"],"msg":"-QaAlt applies to the team / QA fetch.","level":"error"},{"when":["-Print","-Workhour"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-Print does not stop the Byte raw paste of -Workhour.","level":"warn"}],"writes":false,"writesIf":["-UpdateTracker","-UpdateByteRaw","-UpdateDp","-UpdateDaily","-Confirm"],"readOnlyIf":["-Print"],"stillWritesIf":[["-Workhour","-UpdateTracker"],["-Workhour","-UpdateByteRaw"],["-All","-UpdateTracker"]],"pinned":[],"web":true},{"name":"hours","group":"Workhour and DP3","menu":"yesterday's hours (read only)","script":"workhour/read_calibration.py","defaults":["--profile","eu","--brief"],"args":"replace","params":[{"flag":"--profile","type":"choice","label":"Market","choices":["","eu","br","mx"],"default":"eu"},{"flag":"--project","type":"choice","label":"Project","choices":["","sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"default":""},{"flag":"--employee","type":"text","label":"Employee email","default":""},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--weekdays","type":"flag","label":"Weekdays only","default":false},{"flag":"--brief","type":"flag","label":"Brief","default":true},{"flag":"--check","type":"flag","label":"Status check only","default":false}],"cliOnly":["--json","--timeout","-P","-e"],"rules":[{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"},{"when":["--shift-date"],"forbid":["--start","--end"],"msg":"Give one day or a range.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"export","group":"Workhour and DP3","menu":"/1 step: export","script":"workhour/export_workhour.py","defaults":["--profile","br","mx","eu"],"args":"replace","params":[{"flag":"--profile","type":"multi","label":"Markets","source":"markets","default":["br","mx","eu"]},{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--one-file","type":"flag","label":"One file for the range","default":false}],"cliOnly":["--list-profiles","--list-projects","--save-raw","--timeout","--poll-timeout","--poll-every","--list-only","-P"],"rules":[{"when":["--one-file"],"require":["--start"],"msg":"--one-file needs --start / --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"download","group":"Workhour and DP3","menu":"/1 step: download","script":"workhour/download_workhour.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Files","default":3,"min":1},{"flag":"--wait","type":"int","label":"Wait seconds","default":null,"min":0}],"cliOnly":["--uri","--latest","--out-dir","--headless","--timezone"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"byte","group":"Workhour and DP3","menu":"/1 step: Byte raw paste","script":"workhour/paste_byte.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--count","type":"int","label":"Newest CSVs","default":null,"min":1},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"check","group":"Workhour and DP3","menu":"/1 step: status check","script":"workhour/check_export.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Newest CSVs","default":3,"min":1}],"cliOnly":["-n","files"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"dp3paste","group":"Workhour and DP3","menu":"/2 step: DP3 paste","script":"dp3/paste_dp3.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--metric","type":"choice","label":"Metric","choices":["","moderators","team","qa"],"default":""},{"flag":"--grain","type":"choice","label":"Grain","choices":["","day","week","month","quarter"],"default":""},{"flag":"--date","type":"date","label":"Fetch day","default":""},{"flag":"--confirm","type":"flag","label":"Confirm rows of --date","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-P","-m"],"rules":[{"when":["--confirm"],"require":["--date"],"msg":"--confirm needs --date.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"dp3capture","group":"Workhour and DP3","menu":"save a DP3 query template","script":"dp3/capture_visit.py","defaults":["--sheets","qa","--wait","120","--until-captured"],"args":"replace","params":[{"flag":"--sheets","type":"choice","label":"Sheet","choices":["qa","qa_alt","team","moderators","team,moderators"],"default":"qa"},{"flag":"--wait","type":"int","label":"Wait seconds","default":120,"min":10},{"flag":"--until-captured","type":"flag","label":"Stop when captured","default":true},{"flag":"--until-both","type":"flag","label":"Stop when team and moderators are captured","default":false}],"cliOnly":[],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"settlement","group":"Monthly","menu":"settlement CSV, last month","script":"dp/settlement.py","defaults":[],"args":"replace","params":[{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--print","type":"flag","label":"Rows only","default":false},{"flag":"--no-refresh","type":"flag","label":"Do not refresh the token","default":false}],"cliOnly":["--out","--projects"],"rules":[{"when":["--month"],"forbid":["--start","--end"],"msg":"Use --month or --start / --end.","level":"error"},{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"settlementss","group":"Monthly","menu":"FTE 2.0 screenshots","script":"dp/settlement_ss.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]}],"cliOnly":["--cdp","--out","--projects"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"vendor","group":"Sheets","menu":"vendor paste","script":"routine/paste_vendor.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["--url","-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"calibration","group":"Sheets","menu":"pending calibration rows","script":"routine/calibration.py","defaults":[],"args":"replace","params":[],"positional":true,"cliOnly":["approve","reject"],"writes":false,"web":"list","pinned":[],"rules":[]},{"name":"status","group":"Jobs","menu":"what is running and queued","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"log","group":"Jobs","menu":"last lines of the job","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"logfile","group":"Jobs","menu":"full log as a file","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"list","group":"Jobs","menu":"last 5 commands to copy","builtin":true,"params":[{"flag":"","type":"text","label":"How many","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"retry","group":"Jobs","menu":"rerun the failed steps","builtin":true,"params":[{"flag":"dry","type":"flag","label":"Show only","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"stop","group":"Jobs","menu":"kill the running job","builtin":true,"params":[{"flag":"all","type":"flag","label":"Also drop the queue","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"queue","group":"Jobs","menu":"jobs waiting to run","builtin":true,"params":[{"flag":"","type":"choice","label":"Action","choices":["","clear"],"default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"clip","group":"System","menu":"who holds the clipboard","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"exit","group":"System","menu":"stop the bot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"reboot","group":"System","menu":"restart the laptop in 10 s","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"cancelreboot","group":"System","menu":"abort a reboot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"builder","group":"System","menu":"command builder page","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":false},{"name":"help","group":"System","menu":"this list","builtin":true,"params":[{"flag":"","type":"text","label":"Command","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true}],"groupIcons":{"TCS and appeals":"🗂️","Workhour and DP3":"⏱️","Monthly":"🧾","Sheets":"📋","Jobs":"⚙️","System":"🖥️"}};
 (function () {
   "use strict";
   var B = window.Builder;
@@ -366,8 +448,11 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
   var KEY = "nevada-builder";
   var state = { cmd: null, values: {}, preset: null };
 
-  $("ver").textContent = "Catalog v" + CATALOG.version + (inTelegram ? "" : " · open from the bot's Command builder button to send");
-  if (!inTelegram) $("send").textContent = "Send (Telegram only)";
+  $("ver").textContent = inTelegram ? "Pick a job, fill it in, send" : "Copy mode · open it from /builder in Telegram to send";
+  if (!inTelegram) $("send").textContent = "Send (in Telegram)";
+  var groupIcons = CATALOG.groupIcons || {};
+  var CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  function chev() { var s = document.createElement("span"); s.className = "chev"; s.innerHTML = CHEV; return s; }
 
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -403,7 +488,7 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     CATALOG.presets.forEach(function (p) {
       if (q && (p.label + " " + (p.hint || "") + " " + p.command).toLowerCase().indexOf(q) < 0) return;
       presets.appendChild(el("button", { "class": "tile", type: "button", on: { click: function () { openCommand(p.command, p); } } },
-        [el("b", { text: p.label }), el("span", { text: p.hint || "/" + p.command })]));
+        [el("span", { "class": "ico", text: p.icon || "•", "aria-hidden": "true" }), el("b", { text: p.label }), el("span", { text: p.hint || "/" + p.command })]));
     });
     var groups = $("groups");
     groups.innerHTML = "";
@@ -412,20 +497,23 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
         return c.group === g && (!q || (c.name + " " + c.menu).toLowerCase().indexOf(q) >= 0);
       });
       if (!items.length) return;
-      groups.appendChild(el("h2", { text: g }));
-      var list = el("div", { "class": "list" });
+      groups.appendChild(el("h2", { text: (groupIcons[g] ? groupIcons[g] + " " : "") + g }));
+      var list = el("div", { "class": "card list" });
       items.forEach(function (c) {
         list.appendChild(el("button", { type: "button", on: { click: function () { openCommand(c.name, null); } } },
-          [el("code", { text: "/" + c.name }), el("small", { text: c.menu })]));
+          [el("span", { "class": "cmd", text: "/" + c.name }), el("span", { "class": "txt", text: c.menu }), chev()]));
       });
       groups.appendChild(list);
     });
+    if (!presets.childNodes.length && !groups.childNodes.length) {
+      groups.appendChild(el("div", { "class": "empty-note", text: "Nothing matches \u201c" + filter + "\u201d." }));
+    }
     var recent = (store().recent || []).filter(function (r) { return r.v === CATALOG.version; });
     $("recentWrap").classList.toggle("hidden", !recent.length || !!q);
     var rl = $("recent");
     rl.innerHTML = "";
     recent.forEach(function (r) {
-      rl.appendChild(el("button", { type: "button", on: { click: function () { useText(r.text); } } }, [el("span", { text: r.text })]));
+      rl.appendChild(el("button", { type: "button", on: { click: function () { useText(r.text); } } }, [el("span", { "class": "txt", text: r.text }), chev()]));
     });
   }
 
@@ -435,13 +523,14 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     var cmd = m && B.findCommand(CATALOG, m[1]);
     if (!cmd) return;
     state = { cmd: cmd, values: null, preset: null, raw: text };
+    $("searchWrap").classList.add("hidden");
     $("home").classList.add("hidden");
     $("formWrap").classList.remove("hidden");
     var form = $("form");
     form.innerHTML = "";
-    form.appendChild(el("h3", { text: "/" + cmd.name }));
-    form.appendChild(el("div", { "class": "help", text: "A recent command. Open the command to change it." }));
-    form.appendChild(el("button", { "class": "chip", type: "button", on: { click: function () { openCommand(cmd.name, null); } } }, [document.createTextNode("Edit /" + cmd.name)]));
+    form.appendChild(head(groupIcons[cmd.group] || "🕑", "Recent command", "/" + cmd.name));
+    form.appendChild(el("div", { "class": "help", text: "Sent before. Check it below, or edit it as a form." }));
+    form.appendChild(el("div", { "class": "field" }, [el("button", { "class": "chip ghost", type: "button", on: { click: function () { openCommand(cmd.name, null); } } }, [document.createTextNode("Edit /" + cmd.name)])]));
     var words = text.replace(/^\/\S+\s*/, "");
     update(splitWords(words));
   }
@@ -457,17 +546,24 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     var cmd = B.findCommand(CATALOG, name);
     if (!cmd) return;
     state = { cmd: cmd, values: B.initialValues(cmd, preset), preset: preset };
+    $("searchWrap").classList.add("hidden");
     $("home").classList.add("hidden");
     $("formWrap").classList.remove("hidden");
     renderForm();
     window.scrollTo(0, 0);
   }
 
+  function head(icon, title, sub) {
+    return el("div", { "class": "form-head" }, [el("span", { "class": "ico", text: icon, "aria-hidden": "true" }),
+      el("div", {}, [el("h3", { text: title }), el("div", { "class": "cmdname", text: sub })])]);
+  }
+
   function renderForm() {
     var cmd = state.cmd, form = $("form");
     form.innerHTML = "";
-    form.appendChild(el("h3", { text: state.preset ? state.preset.label : "/" + cmd.name }));
-    form.appendChild(el("div", { "class": "help", text: (state.preset && state.preset.hint) || cmd.menu }));
+    var icon = (state.preset && state.preset.icon) || groupIcons[cmd.group] || "⚡";
+    form.appendChild(head(icon, state.preset ? state.preset.label : cmd.menu.charAt(0).toUpperCase() + cmd.menu.slice(1), "/" + cmd.name));
+    if (state.preset && state.preset.hint) form.appendChild(el("div", { "class": "help", text: state.preset.hint }));
     // A preset has its own hint; the command's notes are about other uses.
     if (!state.preset) (cmd.notes || []).slice(0, 3).forEach(function (n) { form.appendChild(el("div", { "class": "help", text: n })); });
     if (cmd.webNote) form.appendChild(el("div", { "class": "help", text: cmd.webNote }));
@@ -480,7 +576,7 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
       else more.appendChild(node);
     });
     if (more.childNodes.length > 1) form.appendChild(more);
-    if (!shown && more.childNodes.length <= 1) form.appendChild(el("div", { "class": "help", text: "No options. Send it as is." }));
+    if (!shown && more.childNodes.length <= 1) form.appendChild(el("div", { "class": "field help", text: "No options. Send it as is." }));
     update();
   }
 
@@ -492,9 +588,9 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     var wrap = el("div", { "class": "field" });
     var help = p.help ? el("div", { "class": "help", text: p.help + (p.flag ? "  (" + p.flag + ")" : "") }) : (p.flag ? el("div", { "class": "help", text: p.flag }) : null);
     if (p.type === "flag") {
-      var box = el("input", { type: "checkbox", "aria-label": p.label, on: { change: function (e) { setValue(p.flag, e.target.checked); } } });
+      var box = el("input", { type: "checkbox", role: "switch", "aria-label": p.label, on: { change: function (e) { setValue(p.flag, e.target.checked); } } });
       box.checked = !!v;
-      wrap.appendChild(el("label", { "class": "switch" }, [el("span", { text: p.label }), box]));
+      wrap.appendChild(el("label", { "class": "switch" }, [el("span", { text: p.label }), el("span", { "class": "toggle" }, [box, el("i", {})])]));
       if (help) wrap.appendChild(help);
       return wrap;
     }
@@ -524,7 +620,7 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
       wrap.appendChild(d);
       var quick = el("div", { "class": "chips", style: "margin-top:6px" });
       [["Yesterday", "@yesterday"], ["Today", "@today"], ["Clear", ""]].forEach(function (q) {
-        quick.appendChild(el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = B.resolveValue(q[1]); renderForm(); } } }, [document.createTextNode(q[0])]));
+        quick.appendChild(el("button", { type: "button", "class": "chip ghost", on: { click: function () { state.values[p.flag] = B.resolveValue(q[1]); renderForm(); } } }, [document.createTextNode(q[0])]));
       });
       wrap.appendChild(quick);
     } else if (p.type === "month") {
@@ -539,8 +635,8 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
       ys.addEventListener("change", both); ms.addEventListener("change", both);
       wrap.appendChild(el("div", { "class": "row" }, [ys, ms]));
       wrap.appendChild(el("div", { "class": "chips", style: "margin-top:6px" }, [
-        el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = B.resolveValue("@lastmonth"); renderForm(); } } }, [document.createTextNode("Last month")]),
-        el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = ""; renderForm(); } } }, [document.createTextNode("Clear")])
+        el("button", { type: "button", "class": "chip ghost", on: { click: function () { state.values[p.flag] = B.resolveValue("@lastmonth"); renderForm(); } } }, [document.createTextNode("Last month")]),
+        el("button", { type: "button", "class": "chip ghost", on: { click: function () { state.values[p.flag] = ""; renderForm(); } } }, [document.createTextNode("Clear")])
       ]));
     } else if (p.type === "int") {
       var n = el("input", { type: "number", inputmode: "numeric", min: String(p.min || 0), value: v === null || v === undefined ? "" : String(v), on: { input: function (e) { setValue(p.flag, e.target.value === "" ? null : e.target.value); } } });
@@ -579,9 +675,11 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     var level = B.writeLevel(CATALOG, cmd, words);
     current = { text: text, ok: !check.errors.length, level: level };
     $("preview").textContent = text;
+    $("preview").classList.remove("empty");
     var lv = $("level");
-    lv.className = level;
-    lv.textContent = level === "read" ? "Read only" : level === "force" ? "Writes, and overwrites what was pasted (force)" : "Writes to trackers or TCS";
+    lv.className = "pill " + level;
+    lv.textContent = level === "read" ? "Read only" : level === "force" ? "Force · overwrites" : "Writes";
+    lv.title = level === "read" ? "Changes nothing" : level === "force" ? "Writes, and overwrites what was pasted before" : "Writes to trackers or TCS";
     var msgs = $("msgs");
     msgs.innerHTML = "";
     check.errors.forEach(function (m) { msgs.appendChild(el("div", { "class": "e", text: m })); });
@@ -624,7 +722,9 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
   $("back").addEventListener("click", function () {
     $("formWrap").classList.add("hidden");
     $("home").classList.remove("hidden");
-    $("preview").textContent = "Pick a command"; $("level").textContent = ""; $("msgs").innerHTML = "";
+    $("searchWrap").classList.remove("hidden");
+    $("preview").textContent = "Pick a job or a command"; $("preview").classList.add("empty");
+    $("level").className = "pill"; $("level").textContent = ""; $("msgs").innerHTML = "";
     $("copy").disabled = true; $("send").disabled = true;
     renderHome($("search").value);
   });
