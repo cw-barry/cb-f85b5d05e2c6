@@ -35,6 +35,7 @@ button { font: inherit; color: inherit; }
 
 /* header + search */
 header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 10px; }
+header > * { max-width: 692px; margin-left: auto; margin-right: auto; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 19px;
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22d3ee)); color: #fff; box-shadow: var(--shadow); }
@@ -139,6 +140,16 @@ details[open] summary::before { transform: rotate(90deg); }
 #copy { background: var(--accent-soft); color: var(--accent); }
 button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none !important; }
 .hidden { display: none !important; }
+.bar-right { display: flex; align-items: center; gap: 8px; }
+.star { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 18px; line-height: 1;
+  cursor: pointer; color: var(--muted); transition: color .12s, background .12s, transform .1s; }
+.star:active { transform: scale(.92); }
+.star[aria-pressed="true"] { color: #f59e0b; background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .35); }
+.fav .lab { display: block; font-weight: 600; font-size: 14px; }
+.fav .txt { display: block; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); word-break: break-all; }
+.fav .body { flex: 1; min-width: 0; }
+.fav .x { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+.fav .x:hover { background: var(--bad-soft); color: var(--bad); }
 .empty-note { text-align: center; color: var(--muted); padding: 24px 8px; }
 @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -157,6 +168,7 @@ button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none !important;
 </header>
 <main>
   <section id="home">
+    <div id="favWrap" class="hidden"><h2>★ Favorites</h2><div id="favs" class="card list fav"></div></div>
     <div id="recentWrap" class="hidden"><h2>🕑 Recent</h2><div id="recent" class="card list recent"></div></div>
     <h2>⭐ Common jobs</h2>
     <div id="presets" class="grid"></div>
@@ -168,7 +180,7 @@ button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none !important;
   </section>
 </main>
 <div class="bar"><div class="inner">
-  <div class="bar-top"><span class="lbl">Command</span><span id="level" class="pill"></span></div>
+  <div class="bar-top"><span class="lbl">Command</span><span class="bar-right"><span id="level" class="pill"></span><button id="star" class="star hidden" type="button" aria-pressed="false" title="Save as favorite" aria-label="Save as favorite">☆</button></span></div>
   <code id="preview" class="empty">Pick a job or a command</code>
   <div id="msgs"></div>
   <div class="actions">
@@ -479,6 +491,17 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     save(data);
   }
 
+  function favs() { return store().favs || []; }
+  function isFav(text) { return favs().some(function (f) { return f.text === text; }); }
+  function toggleFav(text, label) {
+    var data = store();
+    var list = data.favs || [];
+    if (list.some(function (f) { return f.text === text; })) list = list.filter(function (f) { return f.text !== text; });
+    else list.unshift({ text: text, label: label });
+    data.favs = list.slice(0, 20);
+    save(data);
+  }
+
   function webCommands() {
     return CATALOG.commands.filter(function (c) { return c.web !== false; });
   }
@@ -511,6 +534,21 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     if (!presets.childNodes.length && !groups.childNodes.length) {
       groups.appendChild(el("div", { "class": "empty-note", text: "Nothing matches \u201c" + filter + "\u201d." }));
     }
+    // Favorites are kept across catalog versions; opening one checks it again.
+    var fl = $("favs");
+    fl.innerHTML = "";
+    var fv = favs().filter(function (f) { return !q || (f.label + " " + f.text).toLowerCase().indexOf(q) >= 0; });
+    $("favWrap").classList.toggle("hidden", !fv.length);
+    fv.forEach(function (f) {
+      var x = el("button", { "class": "x", type: "button", "aria-label": "Remove favorite", title: "Remove", on: { click: function (e) {
+        e.stopPropagation(); toggleFav(f.text, f.label); renderHome($("search").value);
+      } } }, [document.createTextNode("✕")]);
+      var row = el("div", { role: "button", tabindex: "0", style: "display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer",
+        on: { click: function () { useText(f.text, f.label); }, keydown: function (e) { if (e.key === "Enter") useText(f.text, f.label); } } },
+        [el("span", { "class": "body" }, [el("span", { "class": "lab", text: f.label }), el("span", { "class": "txt", text: f.text })]), x]);
+      fl.appendChild(row);
+    });
+    if (fl.firstChild) fl.firstChild.style.borderTop = "0";
     var recent = (store().recent || []).filter(function (r) { return r.v === CATALOG.version; });
     $("recentWrap").classList.toggle("hidden", !recent.length || !!q);
     var rl = $("recent");
@@ -521,7 +559,7 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
   }
 
   // A recent command: shown as is, checked again before it can be sent.
-  function useText(text) {
+  function useText(text, label) {
     var m = text.match(/^\/(\S+)/);
     var cmd = m && B.findCommand(CATALOG, m[1]);
     if (!cmd) return;
@@ -531,8 +569,8 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     $("formWrap").classList.remove("hidden");
     var form = $("form");
     form.innerHTML = "";
-    form.appendChild(head(groupIcons[cmd.group] || "🕑", "Recent command", "/" + cmd.name));
-    form.appendChild(el("div", { "class": "help", text: "Sent before. Check it below, or edit it as a form." }));
+    form.appendChild(head(label ? "★" : groupIcons[cmd.group] || "🕑", label || "Recent command", "/" + cmd.name));
+    form.appendChild(el("div", { "class": "help", text: label ? "A favorite. It is checked again below before you send it." : "Sent before. Check it below, or edit it as a form." }));
     form.appendChild(el("div", { "class": "field" }, [el("button", { "class": "chip ghost", type: "button", on: { click: function () { openCommand(cmd.name, null); } } }, [document.createTextNode("Edit /" + cmd.name)])]));
     var words = text.replace(/^\/\S+\s*/, "");
     update(splitWords(words));
@@ -689,6 +727,12 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     check.warnings.forEach(function (m) { msgs.appendChild(el("div", { "class": "w", text: m })); });
     $("copy").disabled = !current.ok;
     $("send").disabled = !current.ok || !inTelegram;
+    var star = $("star");
+    star.classList.toggle("hidden", !current.ok);
+    var on = isFav(text);
+    star.setAttribute("aria-pressed", on ? "true" : "false");
+    star.textContent = on ? "★" : "☆";
+    star.title = on ? "Remove from favorites" : "Save as favorite";
   }
 
   function confirmWrite(then) {
@@ -722,13 +766,22 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
     }
   });
 
+  $("star").addEventListener("click", function () {
+    if (!current.ok) return;
+    var label = (state.preset && state.preset.label) || (state.cmd && state.cmd.menu ? state.cmd.menu.charAt(0).toUpperCase() + state.cmd.menu.slice(1) : current.text);
+    toggleFav(current.text, label);
+    var on = isFav(current.text);
+    $("star").setAttribute("aria-pressed", on ? "true" : "false");
+    $("star").textContent = on ? "★" : "☆";
+  });
+
   $("back").addEventListener("click", function () {
     $("formWrap").classList.add("hidden");
     $("home").classList.remove("hidden");
     $("searchWrap").classList.remove("hidden");
     $("preview").textContent = "Pick a job or a command"; $("preview").classList.add("empty");
     $("level").className = "pill"; $("level").textContent = ""; $("msgs").innerHTML = "";
-    $("copy").disabled = true; $("send").disabled = true;
+    $("copy").disabled = true; $("send").disabled = true; $("star").classList.add("hidden");
     renderHome($("search").value);
   });
   $("search").addEventListener("input", function (e) { renderHome(e.target.value); });
