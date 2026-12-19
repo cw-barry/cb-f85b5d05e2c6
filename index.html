@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://telegram.org; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Command builder</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --fg: var(--tg-theme-text-color, #1b1f24);
+  --muted: var(--tg-theme-hint-color, #6b7280);
+  --card: var(--tg-theme-secondary-bg-color, #f3f4f6);
+  --accent: var(--tg-theme-button-color, #2563eb);
+  --accent-fg: var(--tg-theme-button-text-color, #ffffff);
+  --warn: #b45309; --bad: #b91c1c; --ok: #047857;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.tg) { --bg: #111418; --fg: #e5e7eb; --muted: #9ca3af; --card: #1f242b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+header { padding: 12px 16px 4px; }
+h1 { font-size: 18px; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; }
+main { padding: 8px 12px 230px; max-width: 720px; margin: 0 auto; }
+input[type=search], input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid #c7ccd3; border-radius: 10px; padding: 10px 12px; min-height: 44px;
+}
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tile { text-align: left; background: var(--card); color: var(--fg); border: 0; border-radius: 12px; padding: 12px; font: inherit; min-height: 64px; cursor: pointer; }
+.tile b { display: block; font-size: 15px; }
+.tile span { color: var(--muted); font-size: 12px; }
+.list button { display: flex; width: 100%; justify-content: space-between; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--card); padding: 12px 4px; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.list code { color: var(--accent); }
+.list small { color: var(--muted); }
+.form { background: var(--card); border-radius: 14px; padding: 14px; margin-top: 8px; }
+.form h3 { margin: 0 0 2px; font-size: 17px; }
+.field { margin: 14px 0; }
+.field label.name { display: block; font-weight: 600; margin-bottom: 6px; }
+.help { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch input { width: 52px; height: 30px; accent-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid #c7ccd3; background: var(--bg); color: var(--fg); border-radius: 999px; padding: 8px 14px; font: inherit; min-height: 40px; cursor: pointer; }
+.chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.row { display: flex; gap: 8px; }
+details summary { cursor: pointer; color: var(--accent); padding: 8px 0; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--card); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+.bar .inner { max-width: 720px; margin: 0 auto; }
+#preview { display: block; font: 15px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--card); border-radius: 10px; padding: 10px 12px; word-break: break-all; min-height: 44px; }
+#level { font-size: 13px; font-weight: 600; margin: 6px 2px; }
+.read { color: var(--ok); } .writes { color: var(--warn); } .force { color: var(--bad); }
+#msgs { font-size: 13px; margin: 2px; }
+#msgs .e { color: var(--bad); } #msgs .w { color: var(--warn); }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.actions button { flex: 1; min-height: 48px; border-radius: 12px; border: 0; font: 600 16px system-ui, sans-serif; cursor: pointer; }
+#send { background: var(--accent); color: var(--accent-fg); }
+#copy { background: var(--card); color: var(--fg); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.hidden { display: none !important; }
+.back { background: none; border: 0; color: var(--accent); font: inherit; padding: 8px 0; cursor: pointer; }
+.recent button { font: 14px ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Command builder</h1>
+  <div class="sub">Pick a job, fill the fields, send. <span id="ver"></span></div>
+</header>
+<main>
+  <section id="home">
+    <input id="search" type="search" placeholder="Search commands" autocomplete="off" aria-label="Search commands">
+    <div id="recentWrap" class="hidden"><h2>Recent</h2><div id="recent" class="list recent"></div></div>
+    <h2>Common jobs</h2>
+    <div id="presets" class="grid"></div>
+    <div id="groups"></div>
+  </section>
+  <section id="formWrap" class="hidden">
+    <button class="back" id="back" type="button">&larr; All commands</button>
+    <div class="form" id="form"></div>
+  </section>
+</main>
+<div class="bar"><div class="inner">
+  <code id="preview">Pick a command</code>
+  <div id="level"></div>
+  <div id="msgs"></div>
+  <div class="actions">
+    <button id="copy" type="button" disabled>Copy</button>
+    <button id="send" type="button" disabled>Send</button>
+  </div>
+</div></div>
+<script>
+// Command builder logic for the NEVADA bot page. No DOM here, so Node tests it.
+// remote/catalog.py applies the same rules in the bot; test_catalog.py runs the
+// shared cases in remote/web/cases.json through both.
+(function (root) {
+  "use strict";
+
+  function lc(s) { return String(s).toLowerCase(); }
+
+  function isFlag(word) {
+    return /^-{1,2}[A-Za-z]/.test(word);
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function isoDay(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // "@yesterday" style placeholders in presets.
+  function resolveValue(v, today) {
+    if (typeof v !== "string" || v.charAt(0) !== "@") return v;
+    var d = new Date((today || new Date()).getTime());
+    if (v === "@today") return isoDay(d);
+    if (v === "@yesterday") { d.setDate(d.getDate() - 1); return isoDay(d); }
+    if (v === "@lastmonth") { d.setDate(1); d.setMonth(d.getMonth() - 1); return isoDay(d).slice(0, 7); }
+    return v;
+  }
+
+  function findCommand(catalog, name) {
+    for (var i = 0; i < catalog.commands.length; i++) {
+      if (catalog.commands[i].name === name) return catalog.commands[i];
+    }
+    return null;
+  }
+
+  function initialValues(cmd, preset, today) {
+    var values = {};
+    cmd.params.forEach(function (p) {
+      var d = p.default;
+      values[p.flag] = Array.isArray(d) ? d.slice() : (d === null || d === undefined ? (p.type === "flag" ? false : "") : d);
+    });
+    if (preset && preset.values) {
+      Object.keys(preset.values).forEach(function (k) { values[k] = resolveValue(preset.values[k], today); });
+    }
+    return values;
+  }
+
+  function sameList(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  function inDefaults(cmd, flag) {
+    return (cmd.defaults || []).some(function (w) { return lc(w) === lc(flag); });
+  }
+
+  function sameValue(a, b) {
+    if (Array.isArray(a) || Array.isArray(b)) return sameList(a || [], b || []);
+    return String(a === null || a === undefined ? "" : a) === String(b === null || b === undefined ? "" : b);
+  }
+
+  function splitIds(v) {
+    if (Array.isArray(v)) return v;
+    return String(v || "").split(/[\s,]+/).filter(Boolean);
+  }
+
+  // Words after the command name. Always the full effective command: pinned
+  // words are kept, and a "replace" command whose form equals its defaults is bare.
+  function buildWords(cmd, values) {
+    var words = [];
+    if (cmd.positional) {
+      cmd.params.forEach(function (p) {
+        var v = values[p.flag];
+        if (p.type === "flag") { if (v) words.push(p.flag); }
+        else if (v !== "" && v !== null && v !== undefined) words = words.concat(String(v).trim().split(/\s+/));
+      });
+      return words;
+    }
+    cmd.params.forEach(function (p) {
+      var v = values[p.flag];
+      var keep = inDefaults(cmd, p.flag) || !sameValue(v, p.default);
+      if (p.type === "flag") {
+        if (v && keep) words.push(p.flag);
+        return;
+      }
+      if (!keep) return;
+      if (p.type === "multi" || p.type === "ids") {
+        var list = p.type === "ids" ? splitIds(v) : (v || []);
+        if (list.length) words = words.concat([p.flag], list);
+        return;
+      }
+      if (v === "" || v === null || v === undefined) return;
+      words.push(p.flag, String(v));
+    });
+    if (cmd.args === "replace") {
+      var pinned = cmd.pinned || [];
+      if (sameList(pinned.concat(words), cmd.defaults || [])) return [];
+      if (!words.length && pinned.length) return [];
+      return pinned.concat(words);
+    }
+    return words;
+  }
+
+  // A cleared form would send the bare command, and the bot runs its defaults.
+  // Returns the message to show, or "" when the form is fine.
+  function emptyForm(cmd, values) {
+    if (cmd.args !== "replace" || cmd.positional) return "";
+    var pinned = cmd.pinned || [];
+    var own = (cmd.defaults || []).slice(pinned.length);
+    if (!own.length) return "";
+    if (buildWords(cmd, values).length) return "";
+    var initial = initialValues(cmd);
+    var cleared = cmd.params.some(function (p) { return !sameValue(values[p.flag], initial[p.flag]); });
+    return cleared ? "With nothing set, /" + cmd.name + " runs its defaults (" + own.join(" ") + "). Set an option, or reset the form." : "";
+  }
+
+  // How many values each flag may take: "many", "one" or "none".
+  function arity(catalog, cmd) {
+    var out = {};
+    var add = function (c) {
+      (c.params || []).forEach(function (p) {
+        if (!isFlag(p.flag)) return;
+        out[lc(p.flag)] = (p.type === "multi" || p.type === "ids") ? "many" : p.type === "flag" ? "none" : "one";
+      });
+      var seq = (c.pinned || []).concat(c.defaults || []);
+      seq.forEach(function (w, i) {
+        if (isFlag(w) && i + 1 < seq.length && !isFlag(seq[i + 1]) && !out[lc(w)]) out[lc(w)] = "many";
+      });
+    };
+    add(cmd);
+    if (cmd.shortcutFor) { var b = findCommand(catalog, cmd.shortcutFor); if (b) add(b); }
+    return out;
+  }
+
+  // Words that are not flags and follow no flag that takes a value.
+  function strayWords(catalog, cmd, words) {
+    if (cmd.positional) return [];
+    var ar = arity(catalog, cmd), left = 0, stray = [];
+    words.forEach(function (w) {
+      if (isFlag(w)) {
+        var a = ar[lc(w)];
+        left = a === "many" ? Infinity : a === "one" ? 1 : a === "none" ? 0 : Infinity;
+        return;
+      }
+      if (left > 0) { left -= 1; return; }
+      stray.push(w);
+    });
+    return stray;
+  }
+
+  function quote(word) {
+    if (word === "" || /\s|"|'/.test(word)) {
+      var q = word.indexOf('"') >= 0 ? "'" : '"';
+      return q + word + q;
+    }
+    return word;
+  }
+
+  function commandText(name, words) {
+    return "/" + name + (words.length ? " " + words.map(quote).join(" ") : "");
+  }
+
+  // The words the script really gets: preset + extras for /1 /2, defaults when bare.
+  function effectiveWords(catalog, cmd, words) {
+    if (cmd.args === "append") return (cmd.defaults || []).concat(words);
+    if (!words.length) return (cmd.defaults || []).slice();
+    return words;
+  }
+
+  function presentSet(words) {
+    var s = {};
+    words.forEach(function (w) { if (isFlag(w)) s[lc(w)] = true; });
+    return s;
+  }
+
+  function allIn(list, set) { return list.every(function (f) { return set[lc(f)]; }); }
+  function anyIn(list, set) { return list.some(function (f) { return set[lc(f)]; }); }
+
+  // Rules of the command, plus the base command's rules for a shortcut (/1 -> collect).
+  function rulesFor(catalog, cmd) {
+    var rules = (cmd.rules || []).slice();
+    if (cmd.shortcutFor) {
+      var base = findCommand(catalog, cmd.shortcutFor);
+      if (base) rules = rules.concat(base.rules || []);
+    }
+    return rules;
+  }
+
+  function knownFlags(catalog, cmd) {
+    var known = {};
+    var add = function (c) {
+      (c.params || []).forEach(function (p) { if (isFlag(p.flag)) known[lc(p.flag)] = true; });
+      (c.pinned || []).concat(c.defaults || []).forEach(function (w) { if (isFlag(w)) known[lc(w)] = true; });
+    };
+    add(cmd);
+    if (cmd.shortcutFor) { var b = findCommand(catalog, cmd.shortcutFor); if (b) add(b); }
+    return known;
+  }
+
+  // errors stop a web submission; warnings are shown. cliOnly flags are errors
+  // only for the web: they stay usable when typed in Telegram.
+  function validate(catalog, cmd, words, opts) {
+    var web = !!(opts && opts.web);
+    var errors = [], warnings = [];
+    var eff = effectiveWords(catalog, cmd, words);
+    var present = presentSet(eff);
+    rulesFor(catalog, cmd).forEach(function (r) {
+      if (!allIn(r.when, present)) return;
+      var hit = false;
+      if (r.forbid) hit = r.forbid.length ? anyIn(r.forbid, present) : true;
+      if (r.require) hit = !anyIn(r.require, present);
+      if (hit) (r.level === "warn" ? warnings : errors).push(r.msg);
+    });
+    var known = knownFlags(catalog, cmd);
+    var cli = {};
+    (cmd.cliOnly || []).forEach(function (f) { cli[lc(f)] = true; });
+    words.forEach(function (w) {
+      if (!isFlag(w)) return;
+      if (cli[lc(w)]) { if (web) errors.push(w + " is not offered on the page. Type it in Telegram."); return; }
+      if (!known[lc(w)]) (web ? errors : warnings).push("Unknown option " + w + " for /" + cmd.name + ".");
+    });
+    if (web) {
+      strayWords(catalog, cmd, words).forEach(function (w) { errors.push("Stray word " + w + ": it follows no option that takes a value."); });
+      if (cmd.web === false) errors.push("/" + cmd.name + " is Telegram only.");
+      if (cmd.web === "list" && words.length) errors.push((cmd.webNote || "/" + cmd.name + " takes no words on the page."));
+    }
+    return { errors: errors, warnings: warnings };
+  }
+
+  // read, writes or force, from the command and its words.
+  function writeLevel(catalog, cmd, words) {
+    var eff = effectiveWords(catalog, cmd, words);
+    var present = presentSet(eff);
+    var base = cmd.shortcutFor ? findCommand(catalog, cmd.shortcutFor) : null;
+    var writesIf = (cmd.writesIf || []).concat(base ? base.writesIf || [] : []);
+    var readOnlyIf = (cmd.readOnlyIf || []).concat(base ? base.readOnlyIf || [] : []);
+    var still = (cmd.stillWritesIf || []).concat(base ? base.stillWritesIf || [] : []);
+    var writes = !!cmd.writes || anyIn(writesIf, present);
+    if (writes && anyIn(readOnlyIf, present)) {
+      writes = still.some(function (group) { return allIn(group, present); });
+    }
+    if (!writes) return "read";
+    var force = (cmd.params || []).concat(base ? base.params || [] : []).some(function (p) {
+      return p.force && present[lc(p.flag)];
+    });
+    return force ? "force" : "writes";
+  }
+
+  var api = {
+    findCommand: findCommand, initialValues: initialValues, buildWords: buildWords, emptyForm: emptyForm,
+    commandText: commandText, validate: validate, writeLevel: writeLevel,
+    resolveValue: resolveValue, quote: quote, effectiveWords: effectiveWords
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Builder = api;
+})(this);
+
+</script>
+<script>
+var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Monthly","Sheets","Jobs","System"],"sources":{"projects":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"markets":["br","mx","eu"],"projectsMarkets":["sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar","br","mx","eu"],"appealSync":["kst-ar","kst-es"],"qaQueues":["live","ai","all"],"appealTabs":["pending","appealed","not-appealed","expired"]},"presets":[{"label":"Workhour to trackers","command":"1","fields":["-Date","-Projects","-Capture"]},{"label":"DP3 to trackers","command":"2","fields":["-Date","-Projects","-Print"]},{"label":"Confirm a DP3 day","command":"collect","values":{"-All":false,"-UpdateTracker":false,"-Capture":true,"-Confirm":"@yesterday"},"fields":["-Confirm","-Projects","-Print"]},{"label":"TCS daily","command":"tcs","fields":["--date","--project","--skip-ai"]},{"label":"TCS AI later","command":"tcsai","fields":[]},{"label":"Appeal counts","command":"appeals","fields":["--days","--month"]},{"label":"Appeal results","command":"appeals","values":{"--status":true},"fields":["--since"]},{"label":"KST appeal tabs","command":"appealsync","fields":["--project","--dry-run","--limit"]},{"label":"Vendor paste","command":"vendor","fields":["--project","--dry-run"]},{"label":"Yesterday's hours","command":"hours","fields":["--profile","--project","--shift-date"]},{"label":"Monthly settlement","command":"settlement","fields":["--month","--project"]},{"label":"What is running","command":"status","fields":[]}],"commands":[{"name":"tcs","group":"TCS and appeals","menu":"daily TCS collect","script":"tcs/collect_tcs.py","defaults":[],"args":"replace","params":[{"flag":"--date","type":"date","label":"Day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--skip-project","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"--ai","type":"flag","label":"AI dashboards only","default":false},{"flag":"--skip-ai","type":"flag","label":"Live queues only","default":false},{"flag":"--exports","type":"choice","label":"Exports","choices":["both","moderated","round","none"],"default":"both"},{"flag":"--skip-board","type":"flag","label":"Skip board","default":false},{"flag":"--skip-download","type":"flag","label":"Skip My Export download","default":false},{"flag":"--skip-tracker","type":"flag","label":"No tracker paste","default":false},{"flag":"--force-tracker","type":"flag","label":"Force tracker paste","default":false,"force":true},{"flag":"--finish","type":"flag","label":"Finish","default":false}],"cliOnly":["--skip-exports","--list","--later","-p","-x"],"rules":[{"when":["--ai"],"forbid":["--skip-ai"],"msg":"Use --ai or --skip-ai, not both.","level":"error"},{"when":["--finish"],"forbid":["--skip-download"],"msg":"Use --finish or --skip-download, not both.","level":"error"},{"when":["--finish"],"forbid":["--exports"],"msg":"--finish cannot trigger exports.","level":"error"}],"writes":true,"readOnlyIf":["--skip-tracker"],"pinned":[],"web":true},{"name":"tcsai","group":"TCS and appeals","menu":"KST AI exports, ~30 min after /tcs","script":"tcs/collect_tcs.py","defaults":["--later"],"args":"replace","pinned":["--later"],"params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--date","type":"date","label":"Day","default":""}],"cliOnly":["--ai","--exports","--finish","--force-tracker","--list","--skip-ai","--skip-board","--skip-download","--skip-exports","--skip-project","--skip-tracker","-p","-x"],"writes":true,"rules":[],"web":true},{"name":"qa","group":"TCS and appeals","menu":"QA process, AI queue","script":"tcs/qaProcess.py","defaults":["-q","ai"],"args":"replace","params":[{"flag":"-q","type":"multi","label":"Queues","source":"qaQueues","default":["ai"]},{"flag":"--skip","type":"multi","label":"Skip queues","source":"qaQueues","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--skip-export","type":"flag","label":"Skip export","default":false}],"cliOnly":["--queue"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appeal","group":"TCS and appeals","menu":"appeal tracker, add pending","script":"tcs/appeal_track.py","defaults":["--add-pending"],"args":"replace","params":[{"flag":"--add-pending","type":"flag","label":"Add new pending tasks","default":true},{"flag":"--pending","type":"flag","label":"Re-check pending rows","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false},{"flag":"--queue","type":"text","label":"Queue","default":""}],"cliOnly":["--from","--capture","--task","--probe"],"rules":[{"when":["--write-only"],"forbid":["--dry-run"],"msg":"--write-only writes; drop --dry-run.","level":"error"},{"when":["--pending"],"forbid":["--add-pending"],"msg":"Pick one: re-check pending rows or add new ones.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"appeals","group":"TCS and appeals","menu":"appeal counts, soonest pending (read only)","script":"tcs/appeal_counts.py","defaults":[],"args":"replace","params":[{"flag":"--status","type":"flag","label":"Appeal results","default":false},{"flag":"--since","type":"date","label":"Since","default":""},{"flag":"--days","type":"int","label":"Working days","default":null,"min":0},{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--from","type":"date","label":"From","default":""},{"flag":"--to","type":"date","label":"To","default":""},{"flag":"--by","type":"choice","label":"Date by","choices":["moderation","qa","created"],"default":"moderation"},{"flag":"--tab","type":"multi","label":"Tabs","source":"appealTabs","default":[]},{"flag":"--project","type":"text","label":"Project title contains","default":""},{"flag":"--soonest","type":"int","label":"Soonest pending shown","default":null,"min":0},{"flag":"--table","type":"flag","label":"Wide table","default":false},{"flag":"--csv","type":"flag","label":"Also write a CSV","default":false}],"cliOnly":[],"rules":[{"when":["--since"],"require":["--status"],"msg":"--since works with --status.","level":"error"},{"when":["--month"],"forbid":["--from","--to"],"msg":"Use --month or --from / --to, not both.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"appealprocess","group":"TCS and appeals","menu":"KST AR Appeal Process, H I J","script":"routine/appeal_process.py","defaults":[],"args":"replace","params":[{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false},{"flag":"--write-only","type":"flag","label":"Write saved lookups","default":false}],"cliOnly":["--profile","--skip-copy"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"appealongoing","group":"TCS and appeals","menu":"Appeals Ongoing, H I J","script":"routine/appeal_process.py","defaults":["--profile","ongoing"],"args":"replace","pinned":["--profile","ongoing"],"params":[{"flag":"--skip-copy","type":"flag","label":"Skip the copy","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--task","type":"ids","label":"Task ids","default":[]},{"flag":"--redo","type":"flag","label":"Redo","default":false}],"cliOnly":["--write-only"],"writes":true,"readOnlyIf":["--dry-run"],"rules":[],"web":true},{"name":"appealsync","group":"TCS and appeals","menu":"KST AIA appeal tabs from TCS","script":"routine/appeal_sync.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"appealSync","default":[]},{"flag":"--dry-run","type":"flag","label":"Plan only","default":false},{"flag":"--limit","type":"int","label":"Limit","default":null,"min":0},{"flag":"--task","type":"ids","label":"Task ids","default":[]}],"cliOnly":[],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"1","group":"Workhour and DP3","menu":"workhour to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Workhour","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-FillEnv"],"rules":[{"when":["-NoDownload"],"forbid":[],"msg":"-NoDownload with /1 would paste older CSVs.","level":"error"}],"writes":true,"pinned":[],"web":true},{"name":"2","group":"Workhour and DP3","menu":"DP3 capture to tracker","script":"collect.ps1","shortcutFor":"collect","defaults":["-Capture","-Team","-Moderators","-UpdateTracker"],"args":"append","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false}],"cliOnly":["-FillEnv"],"rules":[],"writes":true,"readOnlyIf":["-Print"],"pinned":[],"web":true},{"name":"collect","group":"Workhour and DP3","menu":"full collect","script":"collect.ps1","defaults":["-All","-UpdateTracker"],"args":"replace","params":[{"flag":"-Date","type":"date","label":"Day","default":""},{"flag":"-Start","type":"date","label":"First day","default":""},{"flag":"-End","type":"date","label":"Last day","default":""},{"flag":"-Confirm","type":"date","label":"Confirm day","default":""},{"flag":"-Grain","type":"choice","label":"Grain","choices":["day","week","month","quarter"],"default":"day"},{"flag":"-Projects","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"-Skip","type":"multi","label":"Skip projects","source":"projects","default":[]},{"flag":"-Capture","type":"flag","label":"Capture tokens","default":false},{"flag":"-Workhour","type":"flag","label":"Workhour","default":false},{"flag":"-Team","type":"flag","label":"DP3 team","default":false},{"flag":"-Moderators","type":"flag","label":"DP3 moderators","default":false},{"flag":"-All","type":"flag","label":"All","default":true},{"flag":"-Days","type":"flag","label":"One fetch per day","default":false},{"flag":"-Print","type":"flag","label":"Print only","default":false},{"flag":"-NoDownload","type":"flag","label":"No download","default":false},{"flag":"-Force","type":"flag","label":"Force","default":false,"force":true},{"flag":"-UpdateTracker","type":"flag","label":"Paste to trackers","default":true},{"flag":"-UpdateByteRaw","type":"flag","label":"Byte raw paste","default":false},{"flag":"-UpdateDp","type":"flag","label":"DP3 paste","default":false},{"flag":"-UpdateDaily","type":"flag","label":"DP3T paste","default":false},{"flag":"-QaAlt","type":"flag","label":"Old QA sheet","default":false},{"flag":"-OneFile","type":"flag","label":"One CSV for the range","default":false}],"cliOnly":["-FillEnv","-Profiles"],"rules":[{"when":["-Confirm"],"forbid":["-Workhour","-All","-Start","-End","-Grain","-OneFile"],"msg":"-Confirm checks one day of DP3 / DP3T only.","level":"error"},{"when":["-OneFile"],"require":["-Workhour"],"msg":"-OneFile applies to the workhour export.","level":"error"},{"when":["-OneFile"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-OneFile makes one CSV for the range; the Byte raw paste needs one per day.","level":"error"},{"when":["-NoDownload","-UpdateTracker"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-NoDownload","-UpdateByteRaw"],"forbid":["-Workhour"],"msg":"-NoDownload with a workhour paste would paste older CSVs.","level":"error"},{"when":["-Date"],"forbid":["-Start","-End"],"msg":"Give one day or a range, not both.","level":"error"},{"when":["-End"],"require":["-Start"],"msg":"-End needs -Start.","level":"error"},{"when":["-Days"],"require":["-Start"],"msg":"-Days works with a -Start / -End range.","level":"error"},{"when":["-QaAlt"],"require":["-Team","-All","-Confirm"],"msg":"-QaAlt applies to the team / QA fetch.","level":"error"},{"when":["-Print","-Workhour"],"forbid":["-UpdateTracker","-UpdateByteRaw"],"msg":"-Print does not stop the Byte raw paste of -Workhour.","level":"warn"}],"writes":false,"writesIf":["-UpdateTracker","-UpdateByteRaw","-UpdateDp","-UpdateDaily","-Confirm"],"readOnlyIf":["-Print"],"stillWritesIf":[["-Workhour","-UpdateTracker"],["-Workhour","-UpdateByteRaw"],["-All","-UpdateTracker"]],"pinned":[],"web":true},{"name":"hours","group":"Workhour and DP3","menu":"yesterday's hours (read only)","script":"workhour/read_calibration.py","defaults":["--profile","eu","--brief"],"args":"replace","params":[{"flag":"--profile","type":"choice","label":"Market","choices":["","eu","br","mx"],"default":"eu"},{"flag":"--project","type":"choice","label":"Project","choices":["","sar-br","sar-mx","sar-es","sar-es-qa","kst-es","kst-ar"],"default":""},{"flag":"--employee","type":"text","label":"Employee email","default":""},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--weekdays","type":"flag","label":"Weekdays only","default":false},{"flag":"--brief","type":"flag","label":"Brief","default":true},{"flag":"--check","type":"flag","label":"Status check only","default":false}],"cliOnly":["--json","--timeout","-P","-e"],"rules":[{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"},{"when":["--shift-date"],"forbid":["--start","--end"],"msg":"Give one day or a range.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"export","group":"Workhour and DP3","menu":"/1 step: export","script":"workhour/export_workhour.py","defaults":["--profile","br","mx","eu"],"args":"replace","params":[{"flag":"--profile","type":"multi","label":"Markets","source":"markets","default":["br","mx","eu"]},{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--shift-date","type":"date","label":"Day","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--one-file","type":"flag","label":"One file for the range","default":false}],"cliOnly":["--list-profiles","--list-projects","--save-raw","--timeout","--poll-timeout","--poll-every","--list-only","-P"],"rules":[{"when":["--one-file"],"require":["--start"],"msg":"--one-file needs --start / --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"download","group":"Workhour and DP3","menu":"/1 step: download","script":"workhour/download_workhour.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Files","default":3,"min":1},{"flag":"--wait","type":"int","label":"Wait seconds","default":null,"min":0}],"cliOnly":["--uri","--latest","--out-dir","--headless","--timezone"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"byte","group":"Workhour and DP3","menu":"/1 step: Byte raw paste","script":"workhour/paste_byte.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projectsMarkets","default":[]},{"flag":"--count","type":"int","label":"Newest CSVs","default":null,"min":1},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"check","group":"Workhour and DP3","menu":"/1 step: status check","script":"workhour/check_export.py","defaults":["--count","3"],"args":"replace","params":[{"flag":"--count","type":"int","label":"Newest CSVs","default":3,"min":1}],"cliOnly":["-n","files"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"dp3paste","group":"Workhour and DP3","menu":"/2 step: DP3 paste","script":"dp3/paste_dp3.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--metric","type":"choice","label":"Metric","choices":["","moderators","team","qa"],"default":""},{"flag":"--grain","type":"choice","label":"Grain","choices":["","day","week","month","quarter"],"default":""},{"flag":"--date","type":"date","label":"Fetch day","default":""},{"flag":"--confirm","type":"flag","label":"Confirm rows of --date","default":false},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["-P","-m"],"rules":[{"when":["--confirm"],"require":["--date"],"msg":"--confirm needs --date.","level":"error"}],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"web":true},{"name":"dp3capture","group":"Workhour and DP3","menu":"save a DP3 query template","script":"dp3/capture_visit.py","defaults":["--sheets","qa","--wait","120","--until-captured"],"args":"replace","params":[{"flag":"--sheets","type":"choice","label":"Sheet","choices":["qa","qa_alt","team","moderators","team,moderators"],"default":"qa"},{"flag":"--wait","type":"int","label":"Wait seconds","default":120,"min":10},{"flag":"--until-captured","type":"flag","label":"Stop when captured","default":true},{"flag":"--until-both","type":"flag","label":"Stop when team and moderators are captured","default":false}],"cliOnly":[],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"settlement","group":"Monthly","menu":"settlement CSV, last month","script":"dp/settlement.py","defaults":[],"args":"replace","params":[{"flag":"--month","type":"month","label":"Month","default":""},{"flag":"--start","type":"date","label":"First day","default":""},{"flag":"--end","type":"date","label":"Last day","default":""},{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--print","type":"flag","label":"Rows only","default":false},{"flag":"--no-refresh","type":"flag","label":"Do not refresh the token","default":false}],"cliOnly":["--out","--projects"],"rules":[{"when":["--month"],"forbid":["--start","--end"],"msg":"Use --month or --start / --end.","level":"error"},{"when":["--start"],"require":["--end"],"msg":"--start needs --end.","level":"error"}],"writes":false,"pinned":[],"web":true},{"name":"settlementss","group":"Monthly","menu":"FTE 2.0 screenshots","script":"dp/settlement_ss.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]}],"cliOnly":["--cdp","--out","--projects"],"writes":false,"pinned":[],"rules":[],"web":true},{"name":"vendor","group":"Sheets","menu":"vendor paste","script":"routine/paste_vendor.py","defaults":[],"args":"replace","params":[{"flag":"--project","type":"multi","label":"Projects","source":"projects","default":[]},{"flag":"--dry-run","type":"flag","label":"Dry run","default":false},{"flag":"--force","type":"flag","label":"Force","default":false,"force":true}],"cliOnly":["--url","-p"],"writes":true,"readOnlyIf":["--dry-run"],"pinned":[],"rules":[],"web":true},{"name":"calibration","group":"Sheets","menu":"pending calibration rows","script":"routine/calibration.py","defaults":[],"args":"replace","params":[],"positional":true,"cliOnly":["approve","reject"],"writes":false,"web":"list","pinned":[],"rules":[]},{"name":"status","group":"Jobs","menu":"what is running and queued","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"log","group":"Jobs","menu":"last lines of the job","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"logfile","group":"Jobs","menu":"full log as a file","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"list","group":"Jobs","menu":"last 5 commands to copy","builtin":true,"params":[{"flag":"","type":"text","label":"How many","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"retry","group":"Jobs","menu":"rerun the failed steps","builtin":true,"params":[{"flag":"dry","type":"flag","label":"Show only","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"stop","group":"Jobs","menu":"kill the running job","builtin":true,"params":[{"flag":"all","type":"flag","label":"Also drop the queue","default":false}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"queue","group":"Jobs","menu":"jobs waiting to run","builtin":true,"params":[{"flag":"","type":"choice","label":"Action","choices":["","clear"],"default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"clip","group":"System","menu":"who holds the clipboard","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":true},{"name":"exit","group":"System","menu":"stop the bot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"reboot","group":"System","menu":"restart the laptop in 10 s","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"cancelreboot","group":"System","menu":"abort a reboot","builtin":true,"params":[],"web":false,"pinned":[],"cliOnly":[],"rules":[]},{"name":"builder","group":"System","menu":"command builder page","builtin":true,"params":[],"pinned":[],"cliOnly":[],"rules":[],"web":false},{"name":"help","group":"System","menu":"this list","builtin":true,"params":[{"flag":"","type":"text","label":"Command","default":""}],"positional":true,"pinned":[],"cliOnly":[],"rules":[],"web":true}]};
+(function () {
+  "use strict";
+  var B = window.Builder;
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var inTelegram = !!(tg && tg.initData);
+  if (inTelegram) { document.documentElement.classList.add("tg"); tg.ready(); tg.expand(); }
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "nevada-builder";
+  var state = { cmd: null, values: {}, preset: null };
+
+  $("ver").textContent = "Catalog v" + CATALOG.version + (inTelegram ? "" : " · open from the bot's Command builder button to send");
+  if (!inTelegram) $("send").textContent = "Send (Telegram only)";
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "on") Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); });
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  function store() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
+  function save(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage off */ } }
+
+  function remember(text) {
+    var data = store();
+    var list = (data.recent || []).filter(function (r) { return r.text !== text; });
+    list.unshift({ text: text, v: CATALOG.version });
+    data.recent = list.slice(0, 10);
+    save(data);
+  }
+
+  function webCommands() {
+    return CATALOG.commands.filter(function (c) { return c.web !== false; });
+  }
+
+  // ---------- home ----------
+  function renderHome(filter) {
+    var q = (filter || "").trim().toLowerCase();
+    var presets = $("presets");
+    presets.innerHTML = "";
+    CATALOG.presets.forEach(function (p) {
+      if (q && (p.label + " " + (p.hint || "") + " " + p.command).toLowerCase().indexOf(q) < 0) return;
+      presets.appendChild(el("button", { "class": "tile", type: "button", on: { click: function () { openCommand(p.command, p); } } },
+        [el("b", { text: p.label }), el("span", { text: p.hint || "/" + p.command })]));
+    });
+    var groups = $("groups");
+    groups.innerHTML = "";
+    CATALOG.groups.forEach(function (g) {
+      var items = webCommands().filter(function (c) {
+        return c.group === g && (!q || (c.name + " " + c.menu).toLowerCase().indexOf(q) >= 0);
+      });
+      if (!items.length) return;
+      groups.appendChild(el("h2", { text: g }));
+      var list = el("div", { "class": "list" });
+      items.forEach(function (c) {
+        list.appendChild(el("button", { type: "button", on: { click: function () { openCommand(c.name, null); } } },
+          [el("code", { text: "/" + c.name }), el("small", { text: c.menu })]));
+      });
+      groups.appendChild(list);
+    });
+    var recent = (store().recent || []).filter(function (r) { return r.v === CATALOG.version; });
+    $("recentWrap").classList.toggle("hidden", !recent.length || !!q);
+    var rl = $("recent");
+    rl.innerHTML = "";
+    recent.forEach(function (r) {
+      rl.appendChild(el("button", { type: "button", on: { click: function () { useText(r.text); } } }, [el("span", { text: r.text })]));
+    });
+  }
+
+  // A recent command: shown as is, checked again before it can be sent.
+  function useText(text) {
+    var m = text.match(/^\/(\S+)/);
+    var cmd = m && B.findCommand(CATALOG, m[1]);
+    if (!cmd) return;
+    state = { cmd: cmd, values: null, preset: null, raw: text };
+    $("home").classList.add("hidden");
+    $("formWrap").classList.remove("hidden");
+    var form = $("form");
+    form.innerHTML = "";
+    form.appendChild(el("h3", { text: "/" + cmd.name }));
+    form.appendChild(el("div", { "class": "help", text: "A recent command. Open the command to change it." }));
+    form.appendChild(el("button", { "class": "chip", type: "button", on: { click: function () { openCommand(cmd.name, null); } } }, [document.createTextNode("Edit /" + cmd.name)]));
+    var words = text.replace(/^\/\S+\s*/, "");
+    update(splitWords(words));
+  }
+
+  function splitWords(s) {
+    var out = [], m, re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+    while ((m = re.exec(s))) out.push(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3]);
+    return out;
+  }
+
+  // ---------- form ----------
+  function openCommand(name, preset) {
+    var cmd = B.findCommand(CATALOG, name);
+    if (!cmd) return;
+    state = { cmd: cmd, values: B.initialValues(cmd, preset), preset: preset };
+    $("home").classList.add("hidden");
+    $("formWrap").classList.remove("hidden");
+    renderForm();
+    window.scrollTo(0, 0);
+  }
+
+  function renderForm() {
+    var cmd = state.cmd, form = $("form");
+    form.innerHTML = "";
+    form.appendChild(el("h3", { text: state.preset ? state.preset.label : "/" + cmd.name }));
+    form.appendChild(el("div", { "class": "help", text: (state.preset && state.preset.hint) || cmd.menu }));
+    // A preset has its own hint; the command's notes are about other uses.
+    if (!state.preset) (cmd.notes || []).slice(0, 3).forEach(function (n) { form.appendChild(el("div", { "class": "help", text: n })); });
+    if (cmd.webNote) form.appendChild(el("div", { "class": "help", text: cmd.webNote }));
+    var basic = state.preset ? state.preset.fields || [] : null;
+    var more = el("details", {}, [el("summary", { text: "More options" })]);
+    var shown = 0;
+    cmd.params.forEach(function (p) {
+      var node = field(p);
+      if (!basic || basic.indexOf(p.flag) >= 0) { form.appendChild(node); shown++; }
+      else more.appendChild(node);
+    });
+    if (more.childNodes.length > 1) form.appendChild(more);
+    if (!shown && more.childNodes.length <= 1) form.appendChild(el("div", { "class": "help", text: "No options. Send it as is." }));
+    update();
+  }
+
+  function setValue(flag, v) { state.values[flag] = v; update(); }
+
+  function field(p) {
+    var v = state.values[p.flag];
+    var label = p.label + (p.flag && p.type !== "flag" ? "  " : "");
+    var wrap = el("div", { "class": "field" });
+    var help = p.help ? el("div", { "class": "help", text: p.help + (p.flag ? "  (" + p.flag + ")" : "") }) : (p.flag ? el("div", { "class": "help", text: p.flag }) : null);
+    if (p.type === "flag") {
+      var box = el("input", { type: "checkbox", "aria-label": p.label, on: { change: function (e) { setValue(p.flag, e.target.checked); } } });
+      box.checked = !!v;
+      wrap.appendChild(el("label", { "class": "switch" }, [el("span", { text: p.label }), box]));
+      if (help) wrap.appendChild(help);
+      return wrap;
+    }
+    wrap.appendChild(el("label", { "class": "name", text: label }));
+    if (p.type === "choice") {
+      var sel = el("select", { on: { change: function (e) { setValue(p.flag, e.target.value); } } });
+      p.choices.forEach(function (c) {
+        var o = el("option", { value: c, text: c === "" ? "(not set)" : c });
+        if (String(v) === c) o.selected = true;
+        sel.appendChild(o);
+      });
+      wrap.appendChild(sel);
+    } else if (p.type === "multi") {
+      var chips = el("div", { "class": "chips" });
+      (CATALOG.sources[p.source] || []).forEach(function (c) {
+        var on = (v || []).indexOf(c) >= 0;
+        chips.appendChild(el("button", { type: "button", "class": "chip" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false", on: { click: function () {
+          var cur = (state.values[p.flag] || []).slice();
+          var i = cur.indexOf(c);
+          if (i >= 0) cur.splice(i, 1); else cur.push(c);
+          state.values[p.flag] = cur; renderForm();
+        } } }, [document.createTextNode(c)]));
+      });
+      wrap.appendChild(chips);
+    } else if (p.type === "date") {
+      var d = el("input", { type: "date", value: v || "", on: { change: function (e) { setValue(p.flag, e.target.value); } } });
+      wrap.appendChild(d);
+      var quick = el("div", { "class": "chips", style: "margin-top:6px" });
+      [["Yesterday", "@yesterday"], ["Today", "@today"], ["Clear", ""]].forEach(function (q) {
+        quick.appendChild(el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = B.resolveValue(q[1]); renderForm(); } } }, [document.createTextNode(q[0])]));
+      });
+      wrap.appendChild(quick);
+    } else if (p.type === "month") {
+      // Year and month selects: <input type=month> is a plain text box on some phones.
+      var now = new Date(), cur = String(v || ""), yv = cur.slice(0, 4), mv = cur.slice(5, 7);
+      var ys = el("select", { "aria-label": "Year" }), ms = el("select", { "aria-label": "Month" });
+      ys.appendChild(el("option", { value: "", text: "Year" }));
+      for (var y = now.getFullYear(); y >= now.getFullYear() - 2; y--) { var oy = el("option", { value: String(y), text: String(y) }); if (String(y) === yv) oy.selected = true; ys.appendChild(oy); }
+      ms.appendChild(el("option", { value: "", text: "Month" }));
+      for (var m = 1; m <= 12; m++) { var mm = (m < 10 ? "0" : "") + m; var om = el("option", { value: mm, text: mm }); if (mm === mv) om.selected = true; ms.appendChild(om); }
+      var both = function () { setValue(p.flag, ys.value && ms.value ? ys.value + "-" + ms.value : ""); };
+      ys.addEventListener("change", both); ms.addEventListener("change", both);
+      wrap.appendChild(el("div", { "class": "row" }, [ys, ms]));
+      wrap.appendChild(el("div", { "class": "chips", style: "margin-top:6px" }, [
+        el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = B.resolveValue("@lastmonth"); renderForm(); } } }, [document.createTextNode("Last month")]),
+        el("button", { type: "button", "class": "chip", on: { click: function () { state.values[p.flag] = ""; renderForm(); } } }, [document.createTextNode("Clear")])
+      ]));
+    } else if (p.type === "int") {
+      var n = el("input", { type: "number", inputmode: "numeric", min: String(p.min || 0), value: v === null || v === undefined ? "" : String(v), on: { input: function (e) { setValue(p.flag, e.target.value === "" ? null : e.target.value); } } });
+      wrap.appendChild(n);
+    } else if (p.type === "ids") {
+      // Task ids stay text: 19 digits are past JavaScript's safe integers.
+      var t = el("textarea", { rows: "2", inputmode: "numeric", placeholder: "One or more task ids", on: { input: function (e) {
+        state.values[p.flag] = e.target.value; update();
+      } } });
+      t.value = Array.isArray(v) ? v.join(" ") : (v || "");
+      wrap.appendChild(t);
+    } else {
+      var x = el("input", { type: "text", value: v || "", autocapitalize: "off", on: { input: function (e) { setValue(p.flag, e.target.value); } } });
+      wrap.appendChild(x);
+    }
+    if (help) wrap.appendChild(help);
+    return wrap;
+  }
+
+  // ---------- preview, checks, send ----------
+  var current = { text: "", ok: false, level: "read" };
+
+  function update(rawWords) {
+    var cmd = state.cmd;
+    var words = rawWords || B.buildWords(cmd, state.values);
+    var badIds = [];
+    cmd.params.forEach(function (p) {
+      if (p.type === "ids" && state.values) {
+        String(state.values[p.flag] || "").split(/[\s,]+/).filter(Boolean).forEach(function (id) { if (!/^\d{15,20}$/.test(id)) badIds.push(id); });
+      }
+    });
+    var check = B.validate(CATALOG, cmd, words, { web: true });
+    if (badIds.length) check.errors.push("Not a task id: " + badIds.join(", "));
+    if (!rawWords) { var empty = B.emptyForm(cmd, state.values); if (empty) check.errors.push(empty); }
+    var text = B.commandText(cmd.name, words);
+    var level = B.writeLevel(CATALOG, cmd, words);
+    current = { text: text, ok: !check.errors.length, level: level };
+    $("preview").textContent = text;
+    var lv = $("level");
+    lv.className = level;
+    lv.textContent = level === "read" ? "Read only" : level === "force" ? "Writes, and overwrites what was pasted (force)" : "Writes to trackers or TCS";
+    var msgs = $("msgs");
+    msgs.innerHTML = "";
+    check.errors.forEach(function (m) { msgs.appendChild(el("div", { "class": "e", text: m })); });
+    check.warnings.forEach(function (m) { msgs.appendChild(el("div", { "class": "w", text: m })); });
+    $("copy").disabled = !current.ok;
+    $("send").disabled = !current.ok || !inTelegram;
+  }
+
+  function confirmWrite(then) {
+    if (current.level === "read") return then();
+    var msg = current.level === "force"
+      ? "This overwrites data already pasted:\n" + current.text + "\nSend it?"
+      : "This writes to trackers or TCS:\n" + current.text + "\nSend it?";
+    if (inTelegram && tg.showConfirm) tg.showConfirm(msg, function (ok) { if (ok) then(); });
+    else if (window.confirm(msg)) then();
+  }
+
+  $("send").addEventListener("click", function () {
+    if (!current.ok || !inTelegram) return;
+    confirmWrite(function () {
+      remember(current.text);
+      // The bot checks it again; the page closes after sending.
+      tg.sendData(JSON.stringify({ v: CATALOG.version, text: current.text }));
+    });
+  });
+
+  $("copy").addEventListener("click", function () {
+    if (!current.ok) return;
+    remember(current.text);
+    var done = function () { $("copy").textContent = "Copied"; setTimeout(function () { $("copy").textContent = "Copy"; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(current.text).then(done, fallback);
+    else fallback();
+    function fallback() {
+      var r = document.createRange(); r.selectNodeContents($("preview"));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      try { document.execCommand("copy"); done(); } catch (e) { $("copy").textContent = "Select and copy"; }
+    }
+  });
+
+  $("back").addEventListener("click", function () {
+    $("formWrap").classList.add("hidden");
+    $("home").classList.remove("hidden");
+    $("preview").textContent = "Pick a command"; $("level").textContent = ""; $("msgs").innerHTML = "";
+    $("copy").disabled = true; $("send").disabled = true;
+    renderHome($("search").value);
+  });
+  $("search").addEventListener("input", function (e) { renderHome(e.target.value); });
+  if (inTelegram && tg.BackButton) {
+    tg.BackButton.onClick(function () { $("back").click(); });
+  }
+  renderHome("");
+})();
+</script>
+</body>
+</html>
