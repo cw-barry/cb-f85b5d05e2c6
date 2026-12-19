@@ -442,7 +442,10 @@ var CATALOG = {"version":1,"groups":["TCS and appeals","Workhour and DP3","Month
   "use strict";
   var B = window.Builder;
   var tg = window.Telegram && window.Telegram.WebApp;
-  var inTelegram = !!(tg && tg.initData);
+  // Opened by Telegram (any button or app): platform is "android", "ios", "tdesktop", ...
+  // A plain browser says "unknown". initData is not a test: a keyboard-button
+  // Mini App (/builder) gets none, yet sendData works there.
+  var inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
   if (inTelegram) { document.documentElement.classList.add("tg"); tg.ready(); tg.expand(); }
   var $ = function (id) { return document.getElementById(id); };
   var KEY = "nevada-builder";
